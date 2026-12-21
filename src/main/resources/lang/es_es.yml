@@ -1,71 +1,113 @@
-# ═══════════════════════════════════════════
-#   DayNightCycle — Español (TerraCraft Style)
-# ═══════════════════════════════════════════
+# ═══════════════════════════════════════════════════════════
+#   DayNightCycle — Español (es_es)
+#
+#   Formato: MiniMessage (https://docs.advntr.dev/minimessage/format)
+#   Los marcadores van entre ángulos: <day>, <time>, <name>, <player>
+#   Los valores de los marcadores se escapan y no se interpretan como formato.
+#   La etiqueta <prefix> inserta la línea "prefix" de este archivo.
+# ═══════════════════════════════════════════════════════════
 
 # ─── Común ───
-prefix: "<gradient:#FFC107:#FFC107><bold>DayNightCycle</bold></gradient> <#1B5E20>»"
+prefix: "<gradient:#FFC24B:#FF9F43><bold>DayNightCycle</bold></gradient> <#4B5563>│"
 
-# ─── AFK (action bar) ───
-afk.enabled: "<#FFA726>AFK"
-afk.disabled: "<#8BC34A>Activo de nuevo"
-afk.disabled.system: "<#FFA726>El sistema AFK está desactivado."
-afk.manual.toggle: "<#B0BEC5>AFK: <#FFFFFF>%state%"
-afk.state.on: "<#8BC34A>activado"
-afk.state.off: "<#FFA726>desactivado"
+# ─── AFK (barra de acción, chat, tab) ───
+afk.enabled: "<#FFC24B>AFK <#8A94A6>· estás inactivo"
+afk.disabled: "<#86D97C>¡Bienvenido de nuevo! <#8A94A6>· AFK desactivado"
+afk.disabled.system: "<#FF6B6B>El sistema AFK está desactivado en la configuración."
+afk.external-mode: "<#FF6B6B>El estado AFK lo gestiona un plugin externo (PlaceholderAPI)."
+afk.manual.toggle: "<#8A94A6>AFK: <state>"
+afk.state.on: "<#FFC24B>activado"
+afk.state.off: "<#86D97C>desactivado"
+afk.chat.suffix: "<#FFC24B>[AFK]"
+afk.tab.suffix: "<#FFC24B>[AFK]"
+afk.zone.teleported: "<#FFC24B>Has sido movido a la zona AFK"
+afk.zone.reward: "<#86D97C>¡Recompensa AFK recibida!"
 
 # ─── Sueño ───
-sleep.skip: "<#FFA726>¡Noche saltada! <#B0BEC5>(<#FFFFFF>%sleeping%<#B0BEC5>/<#FFFFFF>%required%<#B0BEC5> durmiendo)"
-sleep.animation.start: "<#FFA726>La noche se está acelerando..."
+sleep.skip: "<#FFC24B>☾ Noche saltada <#8A94A6>· <#D7DCE2>durmiendo: <#FFFFFF><sleeping> <#8A94A6>(necesario <#FFFFFF><required><#8A94A6>)"
+sleep.animation.start: "<#FFC24B>☾ La noche se acelera…"
 
 # ─── Ciclo ───
-cycle.set.success: "<#8BC34A>Ciclo actualizado: <#FFFFFF>día %day% min<#8BC34A>, <#FFFFFF>noche %night% min"
+cycle.set.success: "<prefix> <#86D97C>Ciclo actualizado: <#D7DCE2>día <#FFFFFF><day> <#8A94A6>min<#D7DCE2>, noche <#FFFFFF><night> <#8A94A6>min"
+cycle.day.start: "<#FFC24B>☀ Amanecer"
+cycle.night.start: "<#8A94A6>☾ <#D7DCE2>Cae la noche"
+cycle.frozen: "<prefix> <#D7DCE2>El tiempo está congelado."
+cycle.unfrozen: "<prefix> <#86D97C>El tiempo vuelve a avanzar."
 
-# ─── Comandos: reload ───
-command.reload.success: "<#8BC34A>Configuración recargada."
-command.reload.error: "<#FFA726>Error al recargar: <#FFFFFF>%error%"
-command.reload.error.console: "<#FFA726>Error al recargar. Revisa la consola."
+# ─── Comando: reload ───
+command.reload.success: "<prefix> <#86D97C>Configuración recargada."
+command.reload.error: "<prefix> <#FF6B6B>Error al recargar: <#FFFFFF><error>"
 
-# ─── Comandos: status ───
-command.status.header: "<gradient:#FFC107:#FFC107>▬▬▬▬▬ <bold>DayNightCycle</bold> ▬▬▬▬▬</gradient>"
-command.status.day: "<#B0BEC5>Día: <#FFFFFF>%day% <#B0BEC5>min"
-command.status.night: "<#B0BEC5>Noche: <#FFFFFF>%night% <#B0BEC5>min"
-command.status.afk-timeout: "<#B0BEC5>AFK tras: <#FFFFFF>%timeout% <#B0BEC5>min"
-command.status.afk-players: "<#B0BEC5>AFK ahora: <#FFA726>%count%"
-command.status.footer: "<gradient:#FFC107:#FFC107>▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬</gradient>"
+# ─── Comando: status ───
+command.status.header: "<#4B5563>━━━━ <gradient:#FFC24B:#FF9F43><bold>Estado</bold></gradient> <#4B5563>━━━━"
+command.status.day: "<#8A94A6> › <#D7DCE2>Día: <#FFFFFF><day> <#8A94A6>min"
+command.status.night: "<#8A94A6> › <#D7DCE2>Noche: <#FFFFFF><night> <#8A94A6>min"
+command.status.afk-timeout: "<#8A94A6> › <#D7DCE2>AFK tras: <#FFFFFF><timeout> <#8A94A6>min"
+command.status.afk-players: "<#8A94A6> › <#D7DCE2>AFK ahora: <#FFC24B><count>"
+command.status.freeze: "<#8A94A6> › <#D7DCE2>Tiempo congelado: <state>"
+command.status.footer: "<#4B5563>━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 
-# ─── Comandos: info ───
-command.info.header: "<gradient:#8BC34A:#8BC34A>▬▬▬▬▬ <bold>DayNightCycle</bold> ▬▬▬▬▬</gradient>"
-command.info.version: "<#B0BEC5>Versión: <#FFFFFF>%version%"
-command.info.author: "<#B0BEC5>Autor: <#FFFFFF>%author%"
-command.info.languages: "<#B0BEC5>Idiomas: <#FFFFFF>%languages%"
-command.info.papi: "<#B0BEC5>PlaceholderAPI: %state%"
-command.info.bstats: "<#B0BEC5>bStats: %state%"
-command.info.footer: "<gradient:#8BC34A:#8BC34A>▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬</gradient>"
+# ─── Comando: info ───
+command.info.header: "<#4B5563>━━━━ <gradient:#8BC34A:#55B54A><bold>DayNightCycle</bold></gradient> <#4B5563>━━━━"
+command.info.version: "<#8A94A6> › <#D7DCE2>Versión: <#FFFFFF><version>"
+command.info.author: "<#8A94A6> › <#D7DCE2>Autor: <#FFFFFF><author>"
+command.info.languages: "<#8A94A6> › <#D7DCE2>Idiomas: <#FFFFFF><languages>"
+command.info.papi: "<#8A94A6> › <#D7DCE2>PlaceholderAPI: <state>"
+command.info.bstats: "<#8A94A6> › <#D7DCE2>bStats: <state>"
+command.info.footer: "<#4B5563>━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 
-# ─── Comandos: time ───
-command.time.header: "<gradient:#FFC107:#FFC107>▶ <bold>Hora del mundo</bold> ◀</gradient>"
-command.time.world: "<#B0BEC5>▶ <gray>Mundo: <#FFFFFF>%world%"
-command.time.day: "<#B0BEC5>▶ <gray>Hora: <#FFFFFF>%time% <#B0BEC5>(<#FFFFFF>%ticks% <#B0BEC5>ticks)"
-command.time.footer: "<gradient:#FFC107:#FFC107>▶ ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬ ◀</gradient>"
+# ─── Comando: time ───
+command.time.header: "<#4B5563>━━━━ <gradient:#FFC24B:#FF9F43><bold>Hora del mundo</bold></gradient> <#4B5563>━━━━"
+command.time.world: "<#8A94A6> › <#D7DCE2>Mundo: <world> <#8A94A6>· haz clic para copiar el nombre"
+command.time.day: "<#8A94A6> › <#D7DCE2>Hora: <#FFFFFF><time> <#8A94A6>(<#FFFFFF><ticks> <#8A94A6>ticks)"
+command.time.footer: "<#4B5563>━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 
-# ─── Time: mundos ───
+# ─── Nombres de mundos ───
 command.time.world.overworld: "<#8BC34A>Superficie"
-command.time.world.nether: "<#FFA726>Inframundo"
-command.time.world.end: "<#AB47BC>El End"
-command.time.world.other: "<#B0BEC5>%world%"
+command.time.world.nether: "<#FF9F43>Inframundo"
+command.time.world.end: "<#B07CE8>El End"
+command.time.world.other: "<#D7DCE2><world>"
 
-# ─── Estados ───
-state.enabled: "<#8BC34A>activado"
-state.disabled: "<#FFA726>desactivado"
+# ─── Comando: worlds ───
+command.worlds.header: "<#4B5563>━━━━ <gradient:#FFC24B:#FF9F43><bold>Mundos</bold></gradient> <#4B5563>━━━━"
+command.worlds.entry: "<#8A94A6> › <world> <#8A94A6>· <#FFFFFF><time> <#8A94A6>(<#FFFFFF><ticks> <#8A94A6>ticks)"
+command.worlds.details: "<#8A94A6>   ciclo: <managed> <#8A94A6>· congelado: <frozen> <#8A94A6>· día <#FFFFFF><day> <#8A94A6>min / noche <#FFFFFF><night> <#8A94A6>min"
+command.worlds.footer: "<#4B5563>━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 
-# ─── Sleep override ───
-sleeplist.header: "<#B0BEC5>Lista de override de sueño (<#FFFFFF>%count%<#B0BEC5>):"
-sleeplist.entry: "<#B0BEC5> • <#FFFFFF>%player%"
-sleeplist.added: "<#8BC34A>Jugador <#FFFFFF>%player%<#8BC34A> añadido al override."
-sleeplist.removed: "<#8BC34A>Jugador <#FFFFFF>%player%<#8BC34A> eliminado del override."
-sleeplist.not-found: "<#FFA726>Jugador <#FFFFFF>%player%<#FFA726> no encontrado en la lista."
-sleeplist.invalid-name: "<#FFA726>Nombre de jugador inválido: <#FFFFFF>%player%"
+# ─── Comando: lang ───
+command.lang.success: "<prefix> <#86D97C>Idioma personal cambiado: <#FFFFFF><lang>"
+command.lang.current: "<prefix> <#D7DCE2>Idioma actual: <#FFFFFF><lang>"
+command.lang.reset: "<prefix> <#86D97C>Idioma personal restablecido — se usa el idioma del cliente."
+command.lang.unknown: "<prefix> <#FF6B6B>Idioma <#FFFFFF><lang> <#FF6B6B>no encontrado. Disponibles: <#FFFFFF><list>"
+command.lang.list: "<prefix> <#D7DCE2>Idiomas disponibles: <#FFFFFF><list>"
+
+# ─── Comando: zone ───
+command.zone.set: "<prefix> <#86D97C>Zona AFK establecida: <#FFFFFF><world> <#D7DCE2><x>, <y>, <z> <#8A94A6>(radio <radius>)"
+command.zone.cleared: "<prefix> <#86D97C>Zona AFK desactivada."
+command.zone.info: "<prefix> <#D7DCE2>Zona AFK: <#FFFFFF><world> <#D7DCE2><x>, <y>, <z> <#8A94A6>(radio <radius>, recompensa: <reward>)"
+command.zone.info-disabled: "<prefix> <#FF6B6B>La zona AFK no está configurada o está desactivada."
+
+# ─── Comando: debug ───
+command.debug.header: "<#4B5563>━━━━ <gradient:#FFC24B:#FF9F43><bold>Diagnóstico</bold></gradient> <#4B5563>━━━━"
+command.debug.line: "<#8A94A6> › <#D7DCE2><key>: <#FFFFFF><value>"
+command.debug.footer: "<#4B5563>━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+
+# ─── Estados (para <state>, <managed>, <frozen>) ───
+state.enabled: "<#86D97C>activado"
+state.disabled: "<#FF6B6B>desactivado"
+state.yes: "<#FFC24B>sí"
+state.no: "<#8A94A6>no"
+
+# ─── Lista de sueño ───
+sleeplist.header: "<prefix> <#D7DCE2>Lista de sueño <#8A94A6>(<#FFFFFF><count><#8A94A6>):"
+sleeplist.entry: "<#8A94A6>  • <#FFFFFF><name><remove>"
+sleeplist.remove-button: "<#FF6B6B> [×]"
+sleeplist.remove-hover: "<#FF6B6B>Quitar a <#FFFFFF><name> <#FF6B6B>de la lista"
+sleeplist.added: "<prefix> <#86D97C>Jugador <#FFFFFF><name> <#86D97C>añadido a la lista."
+sleeplist.removed: "<prefix> <#86D97C>Jugador <#FFFFFF><name> <#86D97C>eliminado de la lista."
+sleeplist.not-found: "<prefix> <#FF6B6B>El jugador <#FFFFFF><name> <#FF6B6B>no está en la lista."
+sleeplist.invalid-name: "<prefix> <#FF6B6B>Nombre de jugador inválido: <#FFFFFF><name>"
 
 # ─── Errores ───
-error.no-permission: "<#FFA726>Permisos insuficientes."
-error.unknown: "<#FFA726>Error desconocido: <#FFFFFF>%error%"
+error.no-permission: "<prefix> <#FF6B6B>No tienes permisos suficientes."
+error.player-only: "<prefix> <#FF6B6B>Este comando solo puede usarlo un jugador."

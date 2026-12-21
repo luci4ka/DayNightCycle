@@ -2,100 +2,116 @@ package ru.terracraft.daynightcycle.config;
 
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.jspecify.annotations.Nullable;
 import ru.terracraft.daynightcycle.DayNightCyclePlugin;
 
-import java.io.File;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Хранилище исходных значений gamerules для замороженных миров.
- * Переживает краш сервера (kill -9), в отличие от памяти.
- * Запись атомарная: сначала в .tmp, потом переименование.
+ * Хранилище исходных значений gamerules для «замороженных» миров.
+ * Переживает краш сервера, запись атомарная: сначала в .tmp, потом переименование.
  */
-public class StateStorage {
+public final class StateStorage {
 
-    public record Original(Boolean advance, Integer sleepPercent) {}
+    /** Исходные значения gamerules мира до включения плагина. */
+    public record Original(boolean advanceTime, int sleepPercent) {
+    }
+
+    private static final String ROOT = "worlds";
+    private static final String KEY_ADVANCE = "advance";
+    private static final String KEY_SLEEP_PERCENT = "sleep-percent";
 
     private final DayNightCyclePlugin plugin;
-    private final File file;
-    private final Map<UUID, Original> frozen = new HashMap<>();
-    private volatile boolean dirty = false;
+    private final Path file;
+    private final Path tmpFile;
+    private final Map<UUID, Original> frozen = new ConcurrentHashMap<>();
+    private final AtomicBoolean dirty = new AtomicBoolean(false);
 
     public StateStorage(DayNightCyclePlugin plugin) {
         this.plugin = plugin;
-        this.file = new File(plugin.getDataFolder(), "state.yml");
+        this.file = plugin.getDataFolder().toPath().resolve("state.yml");
+        this.tmpFile = file.resolveSibling("state.yml.tmp");
     }
 
     public void load() {
         frozen.clear();
-        dirty = false;
-        if (!file.exists()) return;
-        try {
-            YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);
-            ConfigurationSection root = yaml.getConfigurationSection("worlds");
-            if (root == null) return;
-            for (String key : root.getKeys(false)) {
-                try {
-                    UUID id = UUID.fromString(key);
-                    boolean adv = root.getBoolean(key + ".advance", true);
-                    int pct = root.getInt(key + ".sleep-percent", 100);
-                    frozen.put(id, new Original(adv, pct));
-                } catch (IllegalArgumentException ignored) {}
-            }
-            plugin.getLogger().info("Загружено состояние для " + frozen.size() + " замороженных миров.");
-        } catch (Exception e) {
-            plugin.getLogger().warning("Не удалось загрузить state.yml: " + e.getMessage());
+        dirty.set(false);
+        if (!Files.isRegularFile(file)) {
+            return;
         }
+
+        YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file.toFile());
+        ConfigurationSection root = yaml.getConfigurationSection(ROOT);
+        if (root == null) {
+            return;
+        }
+
+        for (String key : root.getKeys(false)) {
+            try {
+                UUID worldId = UUID.fromString(key);
+                boolean advance = root.getBoolean(key + "." + KEY_ADVANCE, true);
+                int sleepPercent = root.getInt(key + "." + KEY_SLEEP_PERCENT, 100);
+                frozen.put(worldId, new Original(advance, sleepPercent));
+            } catch (IllegalArgumentException ignored) {
+                plugin.getLogger().warning("state.yml: пропущен некорректный UUID мира: " + key);
+            }
+        }
+        plugin.getLogger().info("Загружено состояние для " + frozen.size() + " замороженных миров.");
     }
 
-    /**
-     * Пишет state.yml, если были изменения. Атомарно: .tmp → rename.
-     */
+    /** Пишет state.yml, если были изменения. */
     public void saveIfDirty() {
-        if (!dirty) return;
-        dirty = false;
+        if (!dirty.getAndSet(false)) {
+            return;
+        }
+
+        YamlConfiguration yaml = new YamlConfiguration();
+        yaml.options().setHeader(List.of("DayNightCycle — исходные gamerules миров"));
+        for (Map.Entry<UUID, Original> entry : frozen.entrySet()) {
+            String path = ROOT + "." + entry.getKey();
+            yaml.set(path + "." + KEY_ADVANCE, entry.getValue().advanceTime());
+            yaml.set(path + "." + KEY_SLEEP_PERCENT, entry.getValue().sleepPercent());
+        }
+
         try {
-            YamlConfiguration yaml = new YamlConfiguration();
-            ConfigurationSection root = yaml.createSection("worlds");
-            for (var entry : frozen.entrySet()) {
-                String key = entry.getKey().toString();
-                root.set(key + ".advance", entry.getValue().advance());
-                root.set(key + ".sleep-percent", entry.getValue().sleepPercent());
-            }
-
-            Path target = file.toPath();
-            Path tmp = target.resolveSibling("state.yml.tmp");
-            Files.writeString(tmp, yaml.saveToString(), StandardCharsets.UTF_8);
-
+            Files.writeString(tmpFile, yaml.saveToString(), StandardCharsets.UTF_8);
             try {
-                Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+                Files.move(tmpFile, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
             } catch (AtomicMoveNotSupportedException ex) {
-                Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING);
+                Files.move(tmpFile, file, StandardCopyOption.REPLACE_EXISTING);
             }
-        } catch (Exception e) {
+        } catch (IOException e) {
             plugin.getLogger().warning("Не удалось сохранить state.yml: " + e.getMessage());
         }
     }
 
-    public Original get(UUID id) { return frozen.get(id); }
-
-    public void put(UUID id, Original orig) {
-        frozen.put(id, orig);
-        dirty = true;
+    public @Nullable Original get(UUID worldId) {
+        return frozen.get(worldId);
     }
 
-    public void remove(UUID id) {
-        if (frozen.remove(id) != null) dirty = true;
+    public void put(UUID worldId, Original original) {
+        if (!original.equals(frozen.put(worldId, original))) {
+            dirty.set(true);
+        }
     }
 
-    public Map<UUID, Original> all() { return Map.copyOf(frozen); }
-    public boolean isEmpty() { return frozen.isEmpty(); }
-    public void clear() { frozen.clear(); dirty = true; }
+    public void remove(UUID worldId) {
+        if (frozen.remove(worldId) != null) {
+            dirty.set(true);
+        }
+    }
+
+    public Map<UUID, Original> all() {
+        return Map.copyOf(frozen);
+    }
 }

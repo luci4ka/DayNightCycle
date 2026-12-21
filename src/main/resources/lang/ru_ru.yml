@@ -1,71 +1,113 @@
-# ═══════════════════════════════════════════
-#   DayNightCycle — Русский язык (TerraCraft Style)
-# ═══════════════════════════════════════════
+# ═══════════════════════════════════════════════════════════
+#   DayNightCycle — Русский (ru_ru)
+#
+#   Форматирование: MiniMessage (https://docs.advntr.dev/minimessage/format)
+#   Плейсхолдеры пишутся в угловых скобках: <day>, <time>, <name>, <player>
+#   Значения плейсхолдеров экранируются и не разбираются как разметка.
+#   Тег <prefix> подставляет строку prefix из этого файла.
+# ═══════════════════════════════════════════════════════════
 
-# ─── Общие ───
-prefix: "<gradient:#FFC107:#FFC107><bold>DayNightCycle</bold></gradient> <#1B5E20>»"
+# ─── Общее ───
+prefix: "<gradient:#FFC24B:#FF9F43><bold>DayNightCycle</bold></gradient> <#4B5563>│"
 
-# ─── AFK (action bar) ───
-afk.enabled: "<#FFA726>AFK"
-afk.disabled: "<#8BC34A>Снова активен"
-afk.disabled.system: "<#FFA726>AFK-система отключена."
-afk.manual.toggle: "<#B0BEC5>AFK: <#FFFFFF>%state%"
-afk.state.on: "<#8BC34A>вкл"
-afk.state.off: "<#FFA726>выкл"
+# ─── AFK (action bar, чат, TAB) ───
+afk.enabled: "<#FFC24B>AFK <#8A94A6>· вы не двигаетесь"
+afk.disabled: "<#86D97C>С возвращением! <#8A94A6>· AFK снят"
+afk.disabled.system: "<#FF6B6B>AFK-система отключена в конфигурации."
+afk.external-mode: "<#FF6B6B>AFK управляется внешним плагином (PlaceholderAPI)."
+afk.manual.toggle: "<#8A94A6>AFK: <state>"
+afk.state.on: "<#FFC24B>включён"
+afk.state.off: "<#86D97C>выключен"
+afk.chat.suffix: "<#FFC24B>[AFK]"
+afk.tab.suffix: "<#FFC24B>[AFK]"
+afk.zone.teleported: "<#FFC24B>Вы перемещены в AFK-зону"
+afk.zone.reward: "<#86D97C>Награда за AFK получена!"
 
 # ─── Сон ───
-sleep.skip: "<#FFA726>Ночь пропущена! <#B0BEC5>(<#FFFFFF>%sleeping%<#B0BEC5>/<#FFFFFF>%required%<#B0BEC5> спящих)"
-sleep.animation.start: "<#FFA726>Ночь ускоряется..."
+sleep.skip: "<#FFC24B>☾ Ночь пропущена <#8A94A6>· <#D7DCE2>спящих: <#FFFFFF><sleeping> <#8A94A6>(нужно <#FFFFFF><required><#8A94A6>)"
+sleep.animation.start: "<#FFC24B>☾ Ночь ускоряется…"
 
 # ─── Цикл ───
-cycle.set.success: "<#8BC34A>Цикл обновлён: <#FFFFFF>день %day% мин<#8BC34A>, <#FFFFFF>ночь %night% мин"
+cycle.set.success: "<prefix> <#86D97C>Цикл обновлён: <#D7DCE2>день <#FFFFFF><day> <#8A94A6>мин<#D7DCE2>, ночь <#FFFFFF><night> <#8A94A6>мин"
+cycle.day.start: "<#FFC24B>☀ Рассвет"
+cycle.night.start: "<#8A94A6>☾ <#D7DCE2>Наступает ночь"
+cycle.frozen: "<prefix> <#D7DCE2>Время заморожено."
+cycle.unfrozen: "<prefix> <#86D97C>Время разморожено."
 
-# ─── Команды: reload ───
-command.reload.success: "<#8BC34A>Конфигурация перезагружена."
-command.reload.error: "<#FFA726>Ошибка перезагрузки: <#FFFFFF>%error%"
-command.reload.error.console: "<#FFA726>Ошибка перезагрузки. Подробности в консоли."
+# ─── Команда: reload ───
+command.reload.success: "<prefix> <#86D97C>Конфигурация перезагружена."
+command.reload.error: "<prefix> <#FF6B6B>Ошибка перезагрузки: <#FFFFFF><error>"
 
-# ─── Команды: status ───
-command.status.header: "<gradient:#FFC107:#FFC107>▬▬▬▬▬ <bold>DayNightCycle</bold> ▬▬▬▬▬</gradient>"
-command.status.day: "<#B0BEC5>День: <#FFFFFF>%day% <#B0BEC5>мин"
-command.status.night: "<#B0BEC5>Ночь: <#FFFFFF>%night% <#B0BEC5>мин"
-command.status.afk-timeout: "<#B0BEC5>AFK через: <#FFFFFF>%timeout% <#B0BEC5>мин"
-command.status.afk-players: "<#B0BEC5>AFK сейчас: <#FFA726>%count%"
-command.status.footer: "<gradient:#FFC107:#FFC107>▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬</gradient>"
+# ─── Команда: status ───
+command.status.header: "<#4B5563>━━━━ <gradient:#FFC24B:#FF9F43><bold>Статус</bold></gradient> <#4B5563>━━━━"
+command.status.day: "<#8A94A6> › <#D7DCE2>День: <#FFFFFF><day> <#8A94A6>мин"
+command.status.night: "<#8A94A6> › <#D7DCE2>Ночь: <#FFFFFF><night> <#8A94A6>мин"
+command.status.afk-timeout: "<#8A94A6> › <#D7DCE2>AFK через: <#FFFFFF><timeout> <#8A94A6>мин"
+command.status.afk-players: "<#8A94A6> › <#D7DCE2>AFK сейчас: <#FFC24B><count>"
+command.status.freeze: "<#8A94A6> › <#D7DCE2>Время заморожено: <state>"
+command.status.footer: "<#4B5563>━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 
-# ─── Команды: info ───
-command.info.header: "<gradient:#8BC34A:#8BC34A>▬▬▬▬▬ <bold>DayNightCycle</bold> ▬▬▬▬▬</gradient>"
-command.info.version: "<#B0BEC5>Версия: <#FFFFFF>%version%"
-command.info.author: "<#B0BEC5>Автор: <#FFFFFF>%author%"
-command.info.languages: "<#B0BEC5>Языки: <#FFFFFF>%languages%"
-command.info.papi: "<#B0BEC5>PlaceholderAPI: %state%"
-command.info.bstats: "<#B0BEC5>bStats: %state%"
-command.info.footer: "<gradient:#8BC34A:#8BC34A>▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬</gradient>"
+# ─── Команда: info ───
+command.info.header: "<#4B5563>━━━━ <gradient:#8BC34A:#55B54A><bold>DayNightCycle</bold></gradient> <#4B5563>━━━━"
+command.info.version: "<#8A94A6> › <#D7DCE2>Версия: <#FFFFFF><version>"
+command.info.author: "<#8A94A6> › <#D7DCE2>Автор: <#FFFFFF><author>"
+command.info.languages: "<#8A94A6> › <#D7DCE2>Языки: <#FFFFFF><languages>"
+command.info.papi: "<#8A94A6> › <#D7DCE2>PlaceholderAPI: <state>"
+command.info.bstats: "<#8A94A6> › <#D7DCE2>bStats: <state>"
+command.info.footer: "<#4B5563>━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 
-# ─── Команды: time ───
-command.time.header: "<gradient:#FFC107:#FFC107>▶ <bold>Время в мире</bold> ◀</gradient>"
-command.time.world: "<#B0BEC5>▶ <gray>Мир: <#FFFFFF>%world%"
-command.time.day: "<#B0BEC5>▶ <gray>Время: <#FFFFFF>%time% <#B0BEC5>(<#FFFFFF>%ticks% <#B0BEC5>тиков)"
-command.time.footer: "<gradient:#FFC107:#FFC107>▶ ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬ ◀</gradient>"
+# ─── Команда: time ───
+command.time.header: "<#4B5563>━━━━ <gradient:#FFC24B:#FF9F43><bold>Время в мире</bold></gradient> <#4B5563>━━━━"
+command.time.world: "<#8A94A6> › <#D7DCE2>Мир: <world> <#8A94A6>· нажмите, чтобы скопировать имя"
+command.time.day: "<#8A94A6> › <#D7DCE2>Время: <#FFFFFF><time> <#8A94A6>(<#FFFFFF><ticks> <#8A94A6>тиков)"
+command.time.footer: "<#4B5563>━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 
-# ─── Time: миры ───
+# ─── Названия миров ───
 command.time.world.overworld: "<#8BC34A>Выживание"
-command.time.world.nether: "<#FFA726>Ад"
-command.time.world.end: "<#AB47BC>Край"
-command.time.world.other: "<#B0BEC5>%world%"
+command.time.world.nether: "<#FF9F43>Ад"
+command.time.world.end: "<#B07CE8>Край"
+command.time.world.other: "<#D7DCE2><world>"
 
-# ─── Состояния ───
-state.enabled: "<#8BC34A>включён"
-state.disabled: "<#FFA726>выключен"
+# ─── Команда: worlds ───
+command.worlds.header: "<#4B5563>━━━━ <gradient:#FFC24B:#FF9F43><bold>Миры</bold></gradient> <#4B5563>━━━━"
+command.worlds.entry: "<#8A94A6> › <world> <#8A94A6>· <#FFFFFF><time> <#8A94A6>(<#FFFFFF><ticks> <#8A94A6>тиков)"
+command.worlds.details: "<#8A94A6>   цикл: <managed> <#8A94A6>· заморозка: <frozen> <#8A94A6>· день <#FFFFFF><day> <#8A94A6>мин / ночь <#FFFFFF><night> <#8A94A6>мин"
+command.worlds.footer: "<#4B5563>━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 
-# ─── Sleep override ───
-sleeplist.header: "<#B0BEC5>Список override сна (<#FFFFFF>%count%<#B0BEC5>):"
-sleeplist.entry: "<#B0BEC5> • <#FFFFFF>%player%"
-sleeplist.added: "<#8BC34A>Игрок <#FFFFFF>%player%<#8BC34A> добавлен в override."
-sleeplist.removed: "<#8BC34A>Игрок <#FFFFFF>%player%<#8BC34A> удалён из override."
-sleeplist.not-found: "<#FFA726>Игрок <#FFFFFF>%player%<#FFA726> не найден в списке."
-sleeplist.invalid-name: "<#FFA726>Недопустимое имя игрока: <#FFFFFF>%player%"
+# ─── Команда: lang ───
+command.lang.success: "<prefix> <#86D97C>Личный язык изменён: <#FFFFFF><lang>"
+command.lang.current: "<prefix> <#D7DCE2>Текущий язык: <#FFFFFF><lang>"
+command.lang.reset: "<prefix> <#86D97C>Личный язык сброшен — снова используется язык клиента."
+command.lang.unknown: "<prefix> <#FF6B6B>Язык <#FFFFFF><lang> <#FF6B6B>не найден. Доступно: <#FFFFFF><list>"
+command.lang.list: "<prefix> <#D7DCE2>Доступные языки: <#FFFFFF><list>"
+
+# ─── Команда: zone ───
+command.zone.set: "<prefix> <#86D97C>AFK-зона установлена: <#FFFFFF><world> <#D7DCE2><x>, <y>, <z> <#8A94A6>(радиус <radius>)"
+command.zone.cleared: "<prefix> <#86D97C>AFK-зона отключена."
+command.zone.info: "<prefix> <#D7DCE2>AFK-зона: <#FFFFFF><world> <#D7DCE2><x>, <y>, <z> <#8A94A6>(радиус <radius>, награда: <reward>)"
+command.zone.info-disabled: "<prefix> <#FF6B6B>AFK-зона не настроена или выключена."
+
+# ─── Команда: debug ───
+command.debug.header: "<#4B5563>━━━━ <gradient:#FFC24B:#FF9F43><bold>Диагностика</bold></gradient> <#4B5563>━━━━"
+command.debug.line: "<#8A94A6> › <#D7DCE2><key>: <#FFFFFF><value>"
+command.debug.footer: "<#4B5563>━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+
+# ─── Состояния (для <state>, <managed>, <frozen>) ───
+state.enabled: "<#86D97C>включён"
+state.disabled: "<#FF6B6B>выключен"
+state.yes: "<#FFC24B>да"
+state.no: "<#8A94A6>нет"
+
+# ─── Список спящих ───
+sleeplist.header: "<prefix> <#D7DCE2>Список спящих <#8A94A6>(<#FFFFFF><count><#8A94A6>):"
+sleeplist.entry: "<#8A94A6>  • <#FFFFFF><name><remove>"
+sleeplist.remove-button: "<#FF6B6B> [×]"
+sleeplist.remove-hover: "<#FF6B6B>Убрать <#FFFFFF><name> <#FF6B6B>из списка"
+sleeplist.added: "<prefix> <#86D97C>Игрок <#FFFFFF><name> <#86D97C>добавлен в список."
+sleeplist.removed: "<prefix> <#86D97C>Игрок <#FFFFFF><name> <#86D97C>удалён из списка."
+sleeplist.not-found: "<prefix> <#FF6B6B>Игрок <#FFFFFF><name> <#FF6B6B>не найден в списке."
+sleeplist.invalid-name: "<prefix> <#FF6B6B>Недопустимое имя игрока: <#FFFFFF><name>"
 
 # ─── Ошибки ───
-error.no-permission: "<#FFA726>Недостаточно прав."
-error.unknown: "<#FFA726>Неизвестная ошибка: <#FFFFFF>%error%"
+error.no-permission: "<prefix> <#FF6B6B>Недостаточно прав."
+error.player-only: "<prefix> <#FF6B6B>Команда доступна только игрокам."

@@ -1,71 +1,113 @@
-# ═══════════════════════════════════════════
-#   DayNightCycle — 简体中文 (TerraCraft Style)
-# ═══════════════════════════════════════════
+# ═══════════════════════════════════════════════════════════
+#   DayNightCycle — 简体中文 (zh_cn)
+#
+#   格式：MiniMessage（https://docs.advntr.dev/minimessage/format）
+#   占位符使用尖括号：<day>、<time>、<name>、<player>
+#   占位符的值会被转义，不会被解析为格式代码。
+#   标签 <prefix> 会插入本文件中的 prefix 内容。
+# ═══════════════════════════════════════════════════════════
 
 # ─── 通用 ───
-prefix: "<gradient:#FFC107:#FFC107><bold>DayNightCycle</bold></gradient> <#1B5E20>»"
+prefix: "<gradient:#FFC24B:#FF9F43><bold>DayNightCycle</bold></gradient> <#4B5563>│"
 
-# ─── AFK (action bar) ───
-afk.enabled: "<#FFA726>AFK"
-afk.disabled: "<#8BC34A>恢复活跃"
-afk.disabled.system: "<#FFA726>AFK 系统已禁用。"
-afk.manual.toggle: "<#B0BEC5>AFK: <#FFFFFF>%state%"
-afk.state.on: "<#8BC34A>开启"
-afk.state.off: "<#FFA726>关闭"
+# ─── AFK（动作栏、聊天、玩家列表） ───
+afk.enabled: "<#FFC24B>AFK <#8A94A6>· 你已暂离"
+afk.disabled: "<#86D97C>欢迎回来！<#8A94A6> · 已解除 AFK"
+afk.disabled.system: "<#FF6B6B>AFK 系统已在配置中禁用。"
+afk.external-mode: "<#FF6B6B>AFK 状态由外部插件（PlaceholderAPI）管理。"
+afk.manual.toggle: "<#8A94A6>AFK：<state>"
+afk.state.on: "<#FFC24B>开启"
+afk.state.off: "<#86D97C>关闭"
+afk.chat.suffix: "<#FFC24B>[AFK]"
+afk.tab.suffix: "<#FFC24B>[AFK]"
+afk.zone.teleported: "<#FFC24B>你已被传送到 AFK 区"
+afk.zone.reward: "<#86D97C>已获得 AFK 奖励！"
 
 # ─── 睡眠 ───
-sleep.skip: "<#FFA726>夜晚已跳过！ <#B0BEC5>(<#FFFFFF>%sleeping%<#B0BEC5>/<#FFFFFF>%required%<#B0BEC5> 已入睡)"
-sleep.animation.start: "<#FFA726>夜晚正在加速..."
+sleep.skip: "<#FFC24B>☾ 夜晚已跳过 <#8A94A6>· <#D7DCE2>入睡：<#FFFFFF><sleeping> <#8A94A6>（需要 <#FFFFFF><required><#8A94A6>）"
+sleep.animation.start: "<#FFC24B>☾ 夜晚正在加速…"
 
 # ─── 循环 ───
-cycle.set.success: "<#8BC34A>循环已更新：<#FFFFFF>白天 %day% 分钟<#8BC34A>，<#FFFFFF>夜晚 %night% 分钟"
+cycle.set.success: "<prefix> <#86D97C>循环已更新：<#D7DCE2>白天 <#FFFFFF><day> <#8A94A6>分钟<#D7DCE2>，夜晚 <#FFFFFF><night> <#8A94A6>分钟"
+cycle.day.start: "<#FFC24B>☀ 天亮了"
+cycle.night.start: "<#8A94A6>☾ <#D7DCE2>夜幕降临"
+cycle.frozen: "<prefix> <#D7DCE2>时间已冻结。"
+cycle.unfrozen: "<prefix> <#86D97C>时间已恢复流动。"
 
-# ─── 命令: reload ───
-command.reload.success: "<#8BC34A>配置已重新加载。"
-command.reload.error: "<#FFA726>重新加载错误：<#FFFFFF>%error%"
-command.reload.error.console: "<#FFA726>重新加载失败。请查看控制台。"
+# ─── 命令：reload ───
+command.reload.success: "<prefix> <#86D97C>配置已重新加载。"
+command.reload.error: "<prefix> <#FF6B6B>重新加载失败：<#FFFFFF><error>"
 
-# ─── 命令: status ───
-command.status.header: "<gradient:#FFC107:#FFC107>▬▬▬▬▬ <bold>DayNightCycle</bold> ▬▬▬▬▬</gradient>"
-command.status.day: "<#B0BEC5>白天：<#FFFFFF>%day% <#B0BEC5>分钟"
-command.status.night: "<#B0BEC5>夜晚：<#FFFFFF>%night% <#B0BEC5>分钟"
-command.status.afk-timeout: "<#B0BEC5>AFK 超时：<#FFFFFF>%timeout% <#B0BEC5>分钟"
-command.status.afk-players: "<#B0BEC5>当前 AFK：<#FFA726>%count%"
-command.status.footer: "<gradient:#FFC107:#FFC107>▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬</gradient>"
+# ─── 命令：status ───
+command.status.header: "<#4B5563>━━━━ <gradient:#FFC24B:#FF9F43><bold>状态</bold></gradient> <#4B5563>━━━━"
+command.status.day: "<#8A94A6> › <#D7DCE2>白天：<#FFFFFF><day> <#8A94A6>分钟"
+command.status.night: "<#8A94A6> › <#D7DCE2>夜晚：<#FFFFFF><night> <#8A94A6>分钟"
+command.status.afk-timeout: "<#8A94A6> › <#D7DCE2>AFK 超时：<#FFFFFF><timeout> <#8A94A6>分钟"
+command.status.afk-players: "<#8A94A6> › <#D7DCE2>当前 AFK：<#FFC24B><count>"
+command.status.freeze: "<#8A94A6> › <#D7DCE2>时间冻结：<state>"
+command.status.footer: "<#4B5563>━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 
-# ─── 命令: info ───
-command.info.header: "<gradient:#8BC34A:#8BC34A>▬▬▬▬▬ <bold>DayNightCycle</bold> ▬▬▬▬▬</gradient>"
-command.info.version: "<#B0BEC5>版本：<#FFFFFF>%version%"
-command.info.author: "<#B0BEC5>作者：<#FFFFFF>%author%"
-command.info.languages: "<#B0BEC5>语言：<#FFFFFF>%languages%"
-command.info.papi: "<#B0BEC5>PlaceholderAPI：%state%"
-command.info.bstats: "<#B0BEC5>bStats：%state%"
-command.info.footer: "<gradient:#8BC34A:#8BC34A>▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬</gradient>"
+# ─── 命令：info ───
+command.info.header: "<#4B5563>━━━━ <gradient:#8BC34A:#55B54A><bold>DayNightCycle</bold></gradient> <#4B5563>━━━━"
+command.info.version: "<#8A94A6> › <#D7DCE2>版本：<#FFFFFF><version>"
+command.info.author: "<#8A94A6> › <#D7DCE2>作者：<#FFFFFF><author>"
+command.info.languages: "<#8A94A6> › <#D7DCE2>语言：<#FFFFFF><languages>"
+command.info.papi: "<#8A94A6> › <#D7DCE2>PlaceholderAPI：<state>"
+command.info.bstats: "<#8A94A6> › <#D7DCE2>bStats：<state>"
+command.info.footer: "<#4B5563>━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 
-# ─── 命令: time ───
-command.time.header: "<gradient:#FFC107:#FFC107>▶ <bold>世界时间</bold> ◀</gradient>"
-command.time.world: "<#B0BEC5>▶ <gray>世界：<#FFFFFF>%world%"
-command.time.day: "<#B0BEC5>▶ <gray>时间：<#FFFFFF>%time% <#B0BEC5>(<#FFFFFF>%ticks% <#B0BEC5>刻)"
-command.time.footer: "<gradient:#FFC107:#FFC107>▶ ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬ ◀</gradient>"
+# ─── 命令：time ───
+command.time.header: "<#4B5563>━━━━ <gradient:#FFC24B:#FF9F43><bold>世界时间</bold></gradient> <#4B5563>━━━━"
+command.time.world: "<#8A94A6> › <#D7DCE2>世界：<world> <#8A94A6>· 点击复制名称"
+command.time.day: "<#8A94A6> › <#D7DCE2>时间：<#FFFFFF><time> <#8A94A6>（<#FFFFFF><ticks> <#8A94A6>刻）"
+command.time.footer: "<#4B5563>━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 
-# ─── Time: 世界 ───
+# ─── 世界名称 ───
 command.time.world.overworld: "<#8BC34A>主世界"
-command.time.world.nether: "<#FFA726>下界"
-command.time.world.end: "<#AB47BC>末地"
-command.time.world.other: "<#B0BEC5>%world%"
+command.time.world.nether: "<#FF9F43>下界"
+command.time.world.end: "<#B07CE8>末地"
+command.time.world.other: "<#D7DCE2><world>"
 
-# ─── 状态 ───
-state.enabled: "<#8BC34A>已启用"
-state.disabled: "<#FFA726>已禁用"
+# ─── 命令：worlds ───
+command.worlds.header: "<#4B5563>━━━━ <gradient:#FFC24B:#FF9F43><bold>世界</bold></gradient> <#4B5563>━━━━"
+command.worlds.entry: "<#8A94A6> › <world> <#8A94A6>· <#FFFFFF><time> <#8A94A6>（<#FFFFFF><ticks> <#8A94A6>刻）"
+command.worlds.details: "<#8A94A6>   循环：<managed> <#8A94A6>· 冻结：<frozen> <#8A94A6>· 白天 <#FFFFFF><day> <#8A94A6>分钟 / 夜晚 <#FFFFFF><night> <#8A94A6>分钟"
+command.worlds.footer: "<#4B5563>━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 
-# ─── Sleep override ───
-sleeplist.header: "<#B0BEC5>睡眠覆盖列表 (<#FFFFFF>%count%<#B0BEC5>)："
-sleeplist.entry: "<#B0BEC5> • <#FFFFFF>%player%"
-sleeplist.added: "<#8BC34A>玩家 <#FFFFFF>%player%<#8BC34A> 已添加到覆盖列表。"
-sleeplist.removed: "<#8BC34A>玩家 <#FFFFFF>%player%<#8BC34A> 已从覆盖列表移除。"
-sleeplist.not-found: "<#FFA726>玩家 <#FFFFFF>%player%<#FFA726> 未在列表中找到。"
-sleeplist.invalid-name: "<#FFA726>无效的玩家名：<#FFFFFF>%player%"
+# ─── 命令：lang ───
+command.lang.success: "<prefix> <#86D97C>个人语言已更改：<#FFFFFF><lang>"
+command.lang.current: "<prefix> <#D7DCE2>当前语言：<#FFFFFF><lang>"
+command.lang.reset: "<prefix> <#86D97C>个人语言已重置——再次使用客户端语言。"
+command.lang.unknown: "<prefix> <#FF6B6B>未找到语言 <#FFFFFF><lang><#FF6B6B>。可用：<#FFFFFF><list>"
+command.lang.list: "<prefix> <#D7DCE2>可用语言：<#FFFFFF><list>"
+
+# ─── 命令：zone ───
+command.zone.set: "<prefix> <#86D97C>AFK 区已设置：<#FFFFFF><world> <#D7DCE2><x>, <y>, <z> <#8A94A6>（半径 <radius>）"
+command.zone.cleared: "<prefix> <#86D97C>AFK 区已关闭。"
+command.zone.info: "<prefix> <#D7DCE2>AFK 区：<#FFFFFF><world> <#D7DCE2><x>, <y>, <z> <#8A94A6>（半径 <radius>，奖励：<reward>）"
+command.zone.info-disabled: "<prefix> <#FF6B6B>AFK 区尚未设置或已关闭。"
+
+# ─── 命令：debug ───
+command.debug.header: "<#4B5563>━━━━ <gradient:#FFC24B:#FF9F43><bold>诊断</bold></gradient> <#4B5563>━━━━"
+command.debug.line: "<#8A94A6> › <#D7DCE2><key>：<#FFFFFF><value>"
+command.debug.footer: "<#4B5563>━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+
+# ─── 状态（用于 <state>、<managed>、<frozen>） ───
+state.enabled: "<#86D97C>已启用"
+state.disabled: "<#FF6B6B>已禁用"
+state.yes: "<#FFC24B>是"
+state.no: "<#8A94A6>否"
+
+# ─── 睡眠名单 ───
+sleeplist.header: "<prefix> <#D7DCE2>睡眠名单 <#8A94A6>（<#FFFFFF><count><#8A94A6>）："
+sleeplist.entry: "<#8A94A6>  • <#FFFFFF><name><remove>"
+sleeplist.remove-button: "<#FF6B6B> [×]"
+sleeplist.remove-hover: "<#FF6B6B>将 <#FFFFFF><name> <#FF6B6B>从名单移除"
+sleeplist.added: "<prefix> <#86D97C>玩家 <#FFFFFF><name> <#86D97C>已加入名单。"
+sleeplist.removed: "<prefix> <#86D97C>玩家 <#FFFFFF><name> <#86D97C>已从名单移除。"
+sleeplist.not-found: "<prefix> <#FF6B6B>玩家 <#FFFFFF><name> <#FF6B6B>不在名单中。"
+sleeplist.invalid-name: "<prefix> <#FF6B6B>无效的玩家名：<#FFFFFF><name>"
 
 # ─── 错误 ───
-error.no-permission: "<#FFA726>权限不足。"
-error.unknown: "<#FFA726>未知错误：<#FFFFFF>%error%"
+error.no-permission: "<prefix> <#FF6B6B>你没有权限执行此操作。"
+error.player-only: "<prefix> <#FF6B6B>此命令只能由玩家执行。"

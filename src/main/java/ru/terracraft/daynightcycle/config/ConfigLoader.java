@@ -3,11 +3,21 @@ package ru.terracraft.daynightcycle.config;
 import de.exlll.configlib.ConfigLib;
 import de.exlll.configlib.YamlConfigurationProperties;
 import de.exlll.configlib.YamlConfigurations;
+import org.bukkit.GameMode;
+import org.jspecify.annotations.Nullable;
 import ru.terracraft.daynightcycle.DayNightCyclePlugin;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.Locale;
+import java.util.Map;
 
-public class ConfigLoader {
+/**
+ * Загрузка и сохранение YAML-конфигов через ConfigLib.
+ */
+public final class ConfigLoader {
 
     private static final String HEADER = """
             ═══════════════════════════════════════
@@ -21,100 +31,277 @@ public class ConfigLoader {
             ═══════════════════════════════════════
             """;
 
+    private static final String PLAYERS_HEADER = """
+            ═══════════════════════════════════════
+             DayNightCycle — Player Data
+            ═══════════════════════════════════════
+            """;
+
+    private static final YamlConfigurationProperties CONFIG_PROPERTIES =
+            ConfigLib.BUKKIT_DEFAULT_PROPERTIES.toBuilder().header(HEADER).build();
+
+    private static final YamlConfigurationProperties SLEEPLIST_PROPERTIES =
+            ConfigLib.BUKKIT_DEFAULT_PROPERTIES.toBuilder().header(SLEEPLIST_HEADER).build();
+
+    private static final YamlConfigurationProperties PLAYERS_PROPERTIES =
+            ConfigLib.BUKKIT_DEFAULT_PROPERTIES.toBuilder().header(PLAYERS_HEADER).build();
+
     private final DayNightCyclePlugin plugin;
     private final Path configPath;
     private final Path sleepListPath;
+    private final Path playersPath;
 
-    private volatile MainConfig config;
-    private volatile SleepListConfig sleepList;
+    private volatile @Nullable MainConfig config;
+    private volatile @Nullable SleepListConfig sleepList;
+    private volatile @Nullable PlayerDataConfig playerData;
 
     public ConfigLoader(DayNightCyclePlugin plugin) {
         this.plugin = plugin;
-        this.configPath = plugin.getDataFolder().toPath().resolve("config.yml");
-        this.sleepListPath = plugin.getDataFolder().toPath().resolve("sleeplist.yml");
+        Path dataFolder = plugin.getDataFolder().toPath();
+        this.configPath = dataFolder.resolve("config.yml");
+        this.sleepListPath = dataFolder.resolve("sleeplist.yml");
+        this.playersPath = dataFolder.resolve("players.yml");
     }
 
+    /**
+     * Читает (или создаёт) все конфиги. Загрузка атомарная: если валидация
+     * упадёт, старые значения останутся нетронутыми.
+     */
     public void load() {
-        var configProps = ConfigLib.BUKKIT_DEFAULT_PROPERTIES.toBuilder().header(HEADER).build();
-        var sleepListProps = ConfigLib.BUKKIT_DEFAULT_PROPERTIES.toBuilder().header(SLEEPLIST_HEADER).build();
+        MainConfig newConfig = YamlConfigurations.update(configPath, MainConfig.class, CONFIG_PROPERTIES);
+        SleepListConfig newSleepList = YamlConfigurations.update(sleepListPath, SleepListConfig.class, SLEEPLIST_PROPERTIES);
+        PlayerDataConfig newPlayerData = YamlConfigurations.update(playersPath, PlayerDataConfig.class, PLAYERS_PROPERTIES);
 
-        // Атомарная загрузка: сначала в локальные переменные
-        MainConfig newConfig = YamlConfigurations.update(configPath, MainConfig.class, configProps);
-        SleepListConfig newSleepList = YamlConfigurations.update(sleepListPath, SleepListConfig.class, sleepListProps);
-
+        boolean migrated = ConfigMigrator.migrate(newConfig, plugin.getLogger());
         validate(newConfig);
+        if (migrated) {
+            YamlConfigurations.save(configPath, MainConfig.class, newConfig, CONFIG_PROPERTIES);
+        }
 
         this.config = newConfig;
         this.sleepList = newSleepList;
+        this.playerData = newPlayerData;
     }
 
     /**
-     * Сохраняет config.yml. Вызывается ТОЛЬКО когда плагин меняет конфиг
-     * (например, через /dnc set). При onDisable НЕ вызывается, чтобы не затереть
-     * ручные правки админа.
+     * Сохраняет config.yml. Вызывается только когда плагин сам меняет конфиг
+     * (например, через /dnc set), чтобы не затереть ручные правки админа.
      */
     public void saveConfig() {
-        MainConfig cfg = this.config;
-        if (cfg == null) return;
-        var props = ConfigLib.BUKKIT_DEFAULT_PROPERTIES.toBuilder().header(HEADER).build();
-        YamlConfigurations.save(configPath, MainConfig.class, cfg, props);
+        MainConfig current = config;
+        if (current != null) {
+            YamlConfigurations.save(configPath, MainConfig.class, current, CONFIG_PROPERTIES);
+        }
     }
 
-    /**
-     * Сохраняет sleeplist.yml. Вызывается при изменении списка
-     * (/dnc sleeplist add/remove).
-     */
+    /** Сохраняет sleeplist.yml (вызывается при /dnc sleeplist add|remove). */
     public void saveSleepList() {
-        SleepListConfig list = this.sleepList;
-        if (list == null) return;
-        var props = ConfigLib.BUKKIT_DEFAULT_PROPERTIES.toBuilder().header(SLEEPLIST_HEADER).build();
-        YamlConfigurations.save(sleepListPath, SleepListConfig.class, list, props);
+        SleepListConfig current = sleepList;
+        if (current != null) {
+            YamlConfigurations.save(sleepListPath, SleepListConfig.class, current, SLEEPLIST_PROPERTIES);
+        }
     }
 
-    private void validate(MainConfig cfg) {
-        if (cfg.cycle.dayMinutes < 1) {
-            plugin.getLogger().warning("cycle.dayMinutes < 1 — set to 1");
-            cfg.cycle.dayMinutes = 1;
-        }
-        if (cfg.cycle.nightMinutes < 1) {
-            plugin.getLogger().warning("cycle.nightMinutes < 1 — set to 1");
-            cfg.cycle.nightMinutes = 1;
-        }
-        if (cfg.afk.timeoutMinutes < 1) {
-            plugin.getLogger().warning("afk.timeoutMinutes < 1 — set to 1");
-            cfg.afk.timeoutMinutes = 1;
-        }
-        if (Double.isNaN(cfg.sleep.percent)) {
-            plugin.getLogger().warning("sleep.percent is NaN — set to 0.5");
-            cfg.sleep.percent = 0.5;
-        }
-        if (cfg.sleep.percent < 0.0) {
-            plugin.getLogger().warning("sleep.percent < 0.0 — set to 0.0");
-            cfg.sleep.percent = 0.0;
-        }
-        if (cfg.sleep.percent > 1.0) {
-            plugin.getLogger().warning("sleep.percent > 1.0 — set to 1.0 (was " + cfg.sleep.percent + ")");
-            cfg.sleep.percent = 1.0;
-        }
-        if (cfg.language == null || cfg.language.isBlank()) {
-            plugin.getLogger().warning("language is empty — set to ru_ru");
-            cfg.language = "ru_ru";
-        }
-        if (cfg.sleep.animation.durationSeconds < 0) {
-            plugin.getLogger().warning("sleep.animation.durationSeconds < 0 — set to 0");
-            cfg.sleep.animation.durationSeconds = 0;
+    /** Сохраняет players.yml (личные языки игроков). */
+    public void savePlayerData() {
+        PlayerDataConfig current = playerData;
+        if (current != null) {
+            YamlConfigurations.save(playersPath, PlayerDataConfig.class, current, PLAYERS_PROPERTIES);
         }
     }
 
     public MainConfig getConfig() {
-        MainConfig cfg = this.config;
-        if (cfg == null) throw new IllegalStateException("Config not loaded");
-        return cfg;
+        MainConfig current = config;
+        if (current == null) {
+            throw new IllegalStateException("Config not loaded");
+        }
+        return current;
     }
 
     public SleepListConfig getSleepList() {
-        SleepListConfig list = this.sleepList;
-        if (list == null) throw new IllegalStateException("SleepList not loaded");
-        return list;
+        SleepListConfig current = sleepList;
+        if (current == null) {
+            throw new IllegalStateException("SleepList not loaded");
+        }
+        return current;
+    }
+
+    public PlayerDataConfig getPlayerData() {
+        PlayerDataConfig current = playerData;
+        if (current == null) {
+            throw new IllegalStateException("PlayerData not loaded");
+        }
+        return current;
+    }
+
+    // ═══════════════ ВАЛИДАЦИЯ ═══════════════
+
+    private void validate(MainConfig cfg) {
+        MainConfig.CycleSection cycle = cfg.cycle;
+        MainConfig.SleepSection sleep = cfg.sleep;
+        MainConfig.AfkSection afk = cfg.afk;
+
+        cycle.dayMinutes = atLeast("cycle.dayMinutes", cycle.dayMinutes, 1);
+        cycle.nightMinutes = atLeast("cycle.nightMinutes", cycle.nightMinutes, 1);
+        afk.timeoutMinutes = atLeast("afk.timeoutMinutes", afk.timeoutMinutes, 1);
+        sleep.animation.durationSeconds = Math.max(0, sleep.animation.durationSeconds);
+        sleep.minPlayers = atLeast("sleep.minPlayers", sleep.minPlayers, 1);
+        sleep.skipCooldownSeconds = Math.max(0, sleep.skipCooldownSeconds);
+
+        if (Double.isNaN(sleep.percent)) {
+            warn("sleep.percent", "NaN", "0.5");
+            sleep.percent = 0.5;
+        }
+        if (sleep.percent < 0.0 || sleep.percent > 1.0) {
+            double clamped = Math.clamp(sleep.percent, 0.0, 1.0);
+            warn("sleep.percent", String.valueOf(sleep.percent), String.valueOf(clamped));
+            sleep.percent = clamped;
+        }
+
+        if (cfg.language == null || cfg.language.isBlank()) {
+            warn("language", "пусто", "ru_ru");
+            cfg.language = "ru_ru";
+        }
+
+        validateWorlds(cycle);
+        validateTimeEvents(cycle);
+        validateAfk(afk);
+        validateZone(afk.zone);
+    }
+
+    private void validateWorlds(MainConfig.CycleSection cycle) {
+        if (cycle.worlds == null) {
+            cycle.worlds = new ArrayList<>();
+        } else {
+            cycle.worlds.removeIf(name -> name == null || name.isBlank());
+        }
+
+        if (cycle.perWorld == null) {
+            cycle.perWorld = new LinkedHashMap<>();
+            return;
+        }
+        Iterator<Map.Entry<String, MainConfig.CycleSection.WorldCycle>> iterator = cycle.perWorld.entrySet().iterator();
+        while (iterator.hasNext()) {
+            Map.Entry<String, MainConfig.CycleSection.WorldCycle> entry = iterator.next();
+            if (entry.getKey() == null || entry.getKey().isBlank() || entry.getValue() == null) {
+                iterator.remove();
+                continue;
+            }
+            MainConfig.CycleSection.WorldCycle worldCycle = entry.getValue();
+            worldCycle.dayMinutes = normalizeOptionalMinutes(worldCycle.dayMinutes);
+            worldCycle.nightMinutes = normalizeOptionalMinutes(worldCycle.nightMinutes);
+        }
+
+        if (cycle.freezeAtTime < -1 || cycle.freezeAtTime >= 24_000) {
+            warn("cycle.freezeAtTime", String.valueOf(cycle.freezeAtTime), "-1");
+            cycle.freezeAtTime = -1;
+        }
+    }
+
+    private int normalizeOptionalMinutes(int minutes) {
+        if (minutes < 0) {
+            return -1;
+        }
+        return Math.max(1, minutes);
+    }
+
+    private void validateTimeEvents(MainConfig.CycleSection cycle) {
+        if (cycle.events == null) {
+            cycle.events = new ArrayList<>();
+            return;
+        }
+        Iterator<MainConfig.CycleSection.TimeEvent> iterator = cycle.events.iterator();
+        while (iterator.hasNext()) {
+            MainConfig.CycleSection.TimeEvent event = iterator.next();
+            if (event == null) {
+                iterator.remove();
+                continue;
+            }
+            event.time = Math.floorMod(event.time, 24_000);
+            if (event.commands == null) {
+                event.commands = new ArrayList<>();
+            } else {
+                event.commands.removeIf(command -> command == null || command.isBlank());
+            }
+            if (event.commands.isEmpty()) {
+                iterator.remove();
+            }
+        }
+    }
+
+    private void validateAfk(MainConfig.AfkSection afk) {
+        if (afk.ignoredWorlds == null) {
+            afk.ignoredWorlds = new ArrayList<>();
+        } else {
+            afk.ignoredWorlds.removeIf(name -> name == null || name.isBlank());
+        }
+
+        if (afk.ignoredGameModes == null) {
+            afk.ignoredGameModes = new ArrayList<>();
+        } else {
+            afk.ignoredGameModes.removeIf(mode -> mode == null || parseGameMode(mode) == null);
+            afk.ignoredGameModes.replaceAll(mode -> parseGameMode(mode).name());
+        }
+
+        if (afk.ignoredZones == null) {
+            afk.ignoredZones = new ArrayList<>();
+        } else {
+            afk.ignoredZones.removeIf(box -> box == null || box.world == null || box.world.isBlank());
+        }
+
+        if (afk.external == null) {
+            afk.external = new MainConfig.AfkSection.ExternalSection();
+        }
+        if (afk.external.placeholder == null) {
+            afk.external.placeholder = "";
+        }
+        if (afk.display == null) {
+            afk.display = new MainConfig.AfkSection.DisplaySection();
+        }
+        if (afk.zone == null) {
+            afk.zone = new MainConfig.AfkSection.ZoneSection();
+        }
+    }
+
+    private static @Nullable GameMode parseGameMode(String raw) {
+        try {
+            return GameMode.valueOf(raw.toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    private void validateZone(MainConfig.AfkSection.ZoneSection zone) {
+        if (zone.world == null) {
+            zone.world = "";
+        }
+        zone.radius = Math.max(1.0, zone.radius);
+        zone.permission = zone.permission == null ? "" : zone.permission.trim();
+
+        if (zone.reward == null) {
+            zone.reward = new MainConfig.AfkSection.ZoneSection.RewardSection();
+        }
+        zone.reward.intervalSeconds = atLeast("afk.zone.reward.intervalSeconds", zone.reward.intervalSeconds, 1);
+        if (zone.reward.commands == null) {
+            zone.reward.commands = new ArrayList<>();
+        } else {
+            zone.reward.commands.removeIf(command -> command == null || command.isBlank());
+        }
+        if (zone.enabled && zone.world.isBlank()) {
+            warn("afk.zone.world", "пусто", "зона отключена");
+            zone.enabled = false;
+        }
+    }
+
+    private int atLeast(String path, int value, int min) {
+        if (value >= min) {
+            return value;
+        }
+        warn(path, String.valueOf(value), String.valueOf(min));
+        return min;
+    }
+
+    private void warn(String path, String actual, String fallback) {
+        plugin.getLogger().warning(path + " = " + actual + " — исправлено на " + fallback);
     }
 }

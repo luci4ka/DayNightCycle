@@ -1,111 +1,170 @@
 # DayNightCycle
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Paper](https://img.shields.io/badge/Paper-26.1-blue)](https://papermc.io/)
+[![Paper](https://img.shields.io/badge/Paper-26.2-blue)](https://papermc.io/)
+[![Folia](https://img.shields.io/badge/Folia-supported-green)](https://papermc.io/software/folia)
 [![Java](https://img.shields.io/badge/Java-25-orange)](https://adoptium.net/)
 [![bStats](https://img.shields.io/badge/bStats-34699-red)](https://bstats.org/plugin/bukkit/DayNightCycle/34699)
 
-Гибкое управление длительностью дня и ночи на Paper-сервере. Плюс встроенная система AFK, пропуска сна и просмотра времени.
+Гибкое управление длительностью дня и ночи на Paper и Folia: свой цикл для каждого мира, заморозка времени, события по времени, пропуск сна, AFK-система с AFK-зоной и наградами, интеграция с PlaceholderAPI и публичное API.
 
 ---
 
 ## ✨ Возможности
 
-- ☀️ **Настройка длительности дня и ночи** — в минутах, отдельно для каждого.
-- 🌍 **Выбор миров** — применяется ко всем оверворлдам или только к указанным.
-- 😴 **AFK-система** — авто-определение AFK по таймауту, статус в action bar.
-- 🔌 **Интеграция с внешними AFK-плагинами** — через PlaceholderAPI (EssentialsX, CMI и др.).
-- 🌙 **Пропуск сна** — гибкий процент спящих, AFK-игроки считаются спящими.
-- 📋 **Override-список сна** — игроки, которые всегда считаются спящими.
-- 🎬 **Анимация ускорения ночи** — плавный переход к рассвету вместо мгновенного.
-- ⏰ **Просмотр времени** — `/dnc time` с временем в формате 24 часа.
-- 🌐 **Мультиязычность** — 7 языков, YAML-формат, автоматический выбор по локали игрока.
-- 📝 **Свои языки** — пользователь может закинуть `fr_fr.yml` в `plugins/DayNightCycle/lang/`.
-- 🔌 **PlaceholderAPI** — `%dnc_afk%`, `%dnc_afk_prefix%`, `%dnc_time%`, `%dnc_ticks%`, `%dnc_world%`.
-- 📊 **bStats** — анонимная статистика использования.
-- 🔔 **Update Checker** — проверка обновлений через GitHub Releases.
+**Цикл дня и ночи**
+- ☀️ **Длительность дня и ночи** — в минутах, отдельно для каждого.
+- 🌍 **Выбор миров** — все обычные миры или только указанные.
+- 🧩 **Свой цикл для мира** — `cycle.perWorld.<мир>.dayMinutes / nightMinutes`.
+- ❄️ **Заморозка времени** — `/dnc freeze [on|off]` и `cycle.freezeAtTime`.
+- 🕒 **События по времени** — команды консоли на заданном тике (рассвет, ночь, ивенты).
+- 🌅 **Уведомления о смене дня/ночи** — action bar или title + звук.
+
+**Сон**
+- 🌙 **Пропуск сна** — свой процент спящих, AFK-игроки и список спящих учитываются.
+- ⚙️ **Условия** — `minPlayers`, кулдаун, `blockedWorlds`, вето-право `dnc.sleep.veto`.
+- 🎬 **Анимация рассвета** — плавное ускорение ночи.
+- 🔔 **Событие `DncNightSkipEvent`** — можно отменить пропуск ночи из другого плагина.
+
+**AFK**
+- 😴 **AFK-система** — авто-определение простоя, статус в action bar, `/afk`.
+- 🔌 **Внешний AFK через PlaceholderAPI** — читать статус из EssentialsX/CMI вместо встроенного.
+- 🚫 **Исключения** — миры, игровые режимы и прямоугольные зоны, где AFK не определяется.
+- 💬 **Чат и TAB** — пометка AFK в чате и в списке игроков.
+- 🏆 **AFK-зона с наградами** — телепорт ушедших в AFK в заданное место и выдача награды по таймеру (команды консоли).
+
+**Прочее**
+- ⏰ **Время** — `/dnc time` и `/dtime`, кликабельное копирование имени мира.
+- 🌐 **4 языка** + свои файлы, автоматический выбор по локали клиента и личный язык `/dnc lang <код>`.
+- 🔌 **PlaceholderAPI** — `%dnc_afk%`, `%dnc_afk_prefix%`, `%dnc_afk_time%`, `%dnc_time%`, `%dnc_ticks%`, `%dnc_sleeping%`, `%dnc_required%`, `%dnc_zone%`, `%dnc_world%`.
+- 🧩 **Folia** — весь код работает через региональные планировщики (без `BukkitScheduler`).
+- 🛠 **Публичное API и события** для других плагинов.
+- 📊 **bStats** и 🔔 **Update Checker**.
 
 ---
 
 ## 📦 Установка
 
-1. Скачай `DayNightCycle-1.0.jar`.
-2. Положи в папку `plugins/` на сервере.
-3. Установи зависимости:
-   - [CommandAPI](https://modrinth.com/plugin/commandapi) — **обязательно**.
-   - [PlaceholderAPI](https://www.spigotmc.org/resources/placeholderapi.6245/) — опционально (для плейсхолдеров и интеграции с внешним AFK).
+1. Скачай `DayNightCycle-1.2.0.jar`.
+2. Положи в папку `plugins/`.
+3. Опционально установи [PlaceholderAPI](https://www.spigotmc.org/resources/placeholderapi.6245/).
 4. Перезапусти сервер.
 5. Настрой `plugins/DayNightCycle/config.yml`.
 
-**Требования:** Paper 26.1+, Java 25. На чистом Spigot/Bukkit не запустится.
+**Требования:** Paper 26.2+ (или Folia 26.2+), Java 25. Внешние библиотеки для команд не нужны — команды зарегистрированы через Brigadier.
 
 ---
 
 ## ⚙️ Конфигурация
 
-### `config.yml`
+### `config.yml` (сокращённо)
 
 ```yaml
-# Язык по умолчанию (ru_ru, en_us, de_de, zh_cn, es_es, kk_kz, be_by)
-# Свой язык: положите <code>.yml в plugins/DayNightCycle/lang/ и укажите код здесь.
+configVersion: 103
 language: ru_ru
-
-# Проверять обновления при старте (GitHub Releases)
-update-check: true
+updateCheck: true
 
 cycle:
   enabled: true
-  # Длительность дня и ночи в минутах
-  day-minutes: 20
-  night-minutes: 10
-  # Миров, к которым применяется (пусто = все оверворлды)
-  worlds: []
-  # Отключить ванильный цикл (ADVANCE_TIME).
-  # Если false — ваш цикл и ванильный работают одновременно, время идёт вдвое быстрее.
-  disable-vanilla-cycle: true
+  dayMinutes: 20
+  nightMinutes: 10
+  worlds: []                 # пусто = все обычные миры
+  disableVanillaCycle: true
+  freezeAtTime: -1           # 0–23999, -1 = выключено
+  perWorld:                  # свой цикл для отдельных миров
+    world_pvp:
+      dayMinutes: 5
+      nightMinutes: 5
+  events:                    # команды консоли на заданном тике (раз в игровой день)
+    - time: 0
+      commands:
+        - "say Рассвет!"
+    - time: 13000
+      commands:
+        - "weather clear"
+  transitions:
+    announceDay: true
+    announceNight: true
+    sound: "block.note_block.bell"   # пусто = без звука
+    title: false                     # true = крупный title вместо action bar
 
 sleep:
   enabled: true
-  # Процент спящих от онлайн-игроков в мире (0.0–1.0)
   percent: 0.5
-  # AFK-игроки считаются спящими
-  afk-counts-as-sleeping: true
-  # Сообщение о пропуске ночи
-  broadcast-skip: true
-  # Сбрасывать погоду при пропуске ночи
-  clear-weather: true
+  afkCountsAsSleeping: true
+  broadcastSkip: true
+  clearWeather: true
+  minPlayers: 1
+  skipCooldownSeconds: 0
+  blockedWorlds: []
   animation:
     enabled: true
-    duration-seconds: 3
+    durationSeconds: 3
 
 afk:
-  enabled: true
-  timeout-minutes: 5
-  reset-on-move: true
-  reset-on-chat: true
-  reset-on-interact: true
-  smart-movement: true
+  enabled: false
+  timeoutMinutes: 5
+  resetOnMove: true
+  resetOnChat: true
+  resetOnInteract: true
+  smartMovement: true
+  ignoredWorlds: []
+  ignoredGameModes: []       # CREATIVE, SPECTATOR, ...
+  ignoredZones:              # прямоугольные зоны, где AFK не определяется
+    - world: world
+      minX: -10.0
+      minY: 60.0
+      minZ: -10.0
+      maxX: 10.0
+      maxY: 80.0
+      maxZ: 10.0
+  chatSuffix: true           # пометка AFK в чате
+  tabList: false             # пометка AFK в списке игроков
   display:
     text: "AFK"
-  # Если на сервере уже есть другой AFK-плагин, можно читать статус оттуда
-  # через PlaceholderAPI вместо встроенной системы.
   external:
     enabled: false
-    # Любой плейсхолдер, возвращающий "true"/"yes"/"1" для AFK-игрока.
-    # Примеры:
-    #   %essentials_afk%          — EssentialsX
-    #   %cmi_user_afk%            — CMI
-    #   %afk%                     — лёгкие AFK-плагины
     placeholder: "%essentials_afk%"
+  zone:
+    enabled: false
+    world: ""
+    x: 0.0
+    y: 64.0
+    z: 0.0
+    yaw: 0.0
+    pitch: 0.0
+    radius: 8.0
+    teleportOnAuto: true
+    teleportOnManual: true
+    permission: ""
+    reward:
+      enabled: true
+      intervalSeconds: 60
+      requireZone: true
+      message: true
+      commands:
+        - "give %player% diamond 1"
 ```
 
 ### `sleeplist.yml`
 
 ```yaml
-# Игроки, которые всегда считаются спящими (case-insensitive)
+# Игроки, которые всегда считаются спящими (регистр не важен)
 players:
   - Ivan
 ```
+
+### `players.yml`
+
+Создаётся автоматически: хранит личный язык игроков (`/dnc lang <код>`).
+
+### `state.yml`
+
+Служебный файл: исходные gamerules миров, в которых плагин отключил ванильный цикл.
+
+### Миграция конфига
+
+`configVersion` позволяет обновлять конфиг между версиями: при старте старые значения аккуратно переводятся в новый формат (сейчас `101/102 → 103`), недостающие ключи добавляются со значениями по умолчанию.
 
 ---
 
@@ -113,32 +172,27 @@ players:
 
 | Команда | Описание | Право |
 |---|---|---|
-| `/dnc` | Показать информацию о плагине | `dnc.command.status` |
-| `/dnc info` | Информация, версия, языки, статус интеграций | `dnc.command.info` |
-| `/dnc status` | Текущие настройки: день, ночь, AFK | `dnc.command.status` |
-| `/dnc time` | Показать игровое время в текущем мире | `dnc.command.time` |
+| `/dnc` | Информация о плагине | `dnc.command.status` |
+| `/dnc status` | Текущие настройки: день, ночь, AFK, заморозка | `dnc.command.status` |
+| `/dnc info` | Версия, автор, языки, статус интеграций | `dnc.command.info` |
+| `/dnc time` | Время в мире (клик по миру — копировать имя) | `dnc.command.time` |
+| `/dtime` | То же, что `/dnc time` | `dnc.command.time` |
+| `/dnc worlds` | Все миры: время, цикл, заморозка | `dnc.command.status` |
 | `/dnc reload` | Перезагрузить конфигурацию | `dnc.command.reload` |
-| `/dnc set day <мин>` | Установить длительность дня | `dnc.command.set` |
-| `/dnc set night <мин>` | Установить длительность ночи | `dnc.command.set` |
-| `/dnc sleeplist` | Показать override-список | `dnc.command.sleeplist.view` |
-| `/dnc sleeplist add <ник>` | Добавить игрока в override | `dnc.command.sleeplist` |
-| `/dnc sleeplist remove <ник>` | Удалить игрока из override | `dnc.command.sleeplist` |
+| `/dnc set day <мин>` | Длительность дня (1–1440) | `dnc.command.set` |
+| `/dnc set night <мин>` | Длительность ночи (1–1440) | `dnc.command.set` |
+| `/dnc freeze [on\|off]` | Заморозить / разморозить время | `dnc.command.freeze` |
+| `/dnc lang [код]` | Показать/сменить личный язык (`reset` — сбросить) | `dnc.command.lang` |
+| `/dnc zone` / `info` | Информация об AFK-зоне | `dnc.command.zone` |
+| `/dnc zone set` | Сделать AFK-зоной текущую позицию | `dnc.command.zone` |
+| `/dnc zone clear` | Отключить AFK-зону | `dnc.command.zone` |
+| `/dnc debug` | Диагностика: платформа, миры, AFK, сон, зона | `dnc.command.debug` |
+| `/dnc sleeplist` | Список спящих (кнопка `[×]` удаляет игрока) | `dnc.command.sleeplist.view` |
+| `/dnc sleeplist add <ник>` | Добавить игрока в список | `dnc.command.sleeplist` |
+| `/dnc sleeplist remove <ник>` | Удалить игрока из списка | `dnc.command.sleeplist` |
 | `/afk` | Переключить AFK-статус | `dnc.afk` |
 
-### ⏰ `/dnc time` — пример вывода
-
-```
-▬▬▬▬▬ Время в мире ▬▬▬▬▬
-Мир: Выживание
-Время: 14:30 (8500 тиков)
-▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬
-```
-
-**Цвета миров:**
-- `Выживание` — зелёный
-- `Ад` — оранжевый (ошибки/опасность)
-- `Край` — фиолетовый
-- Кастомные миры — серый (с именем мира)
+Полное имя команды — `/daynightcycle`, алиас — `/dnc`.
 
 ---
 
@@ -146,15 +200,51 @@ players:
 
 | Право | Описание | По умолчанию |
 |---|---|---|
-| `dnc.command.status` | Доступ к `/dnc` и `/dnc status` | Все |
-| `dnc.command.info` | Доступ к `/dnc info` | Все |
-| `dnc.command.time` | Доступ к `/dnc time` | Все |
-| `dnc.command.reload` | Доступ к `/dnc reload` | OP |
-| `dnc.command.set` | Доступ к `/dnc set` | OP |
-| `dnc.command.sleeplist` | Управление override-списком | OP |
-| `dnc.command.sleeplist.view` | Просмотр override-списка | OP (дочернее у `.sleeplist`) |
-| `dnc.afk` | Доступ к `/afk` | Все |
-| `dnc.bypass` | Не становится AFK, не считается в сне | OP |
+| `dnc.command.status` | `/dnc`, `/dnc status`, `/dnc worlds` | Все |
+| `dnc.command.info` | `/dnc info` | Все |
+| `dnc.command.time` | `/dnc time`, `/dtime` | Все |
+| `dnc.command.lang` | `/dnc lang` | Все |
+| `dnc.command.reload` | `/dnc reload` | OP |
+| `dnc.command.set` | `/dnc set day|night` | OP |
+| `dnc.command.freeze` | `/dnc freeze` | OP |
+| `dnc.command.zone` | `/dnc zone set|clear|info` | OP |
+| `dnc.command.debug` | `/dnc debug` | OP |
+| `dnc.command.sleeplist` | Управление списком спящих | OP |
+| `dnc.command.sleeplist.view` | Просмотр списка спящих | OP (дочернее у `.sleeplist`) |
+| `dnc.afk` | `/afk` | Все |
+| `dnc.bypass` | Не уходит в AFK и не учитывается при пропуске сна | Нет |
+| `dnc.sleep.veto` | Пока игрок не спит, ночь не пропускается | Нет |
+
+---
+
+## 🏆 AFK-зона с наградами
+
+Зона включается либо вручную в `config.yml` (`afk.zone.*`), либо командой:
+
+```
+/dnc zone set     # сделать текущую позицию центром зоны
+/dnc zone info    # посмотреть координаты
+/dnc zone clear   # выключить зону
+```
+
+Как это работает:
+1. Игрок уходит в AFK (по таймауту или через `/afk`) → плагин телепортирует его в точку зоны (`teleportOnAuto` / `teleportOnManual`).
+2. Пока игрок в AFK и внутри радиуса (`radius`), каждые `reward.intervalSeconds` секунд выполняются команды награды от имени консоли (`%player%` заменяется на ник).
+3. Если игрок двигается/взаимодействует — AFK снимается, награда перестаёт начисляться.
+4. Если `reward.requireZone: false` — награда начисляется за AFK в любом месте.
+5. Событие `DncAfkRewardEvent` позволяет изменить список команд или отменить награду; `DncAfkZoneTeleportEvent` — отменить/изменить точку телепорта.
+
+Пример награды:
+
+```yaml
+afk:
+  zone:
+    reward:
+      intervalSeconds: 300
+      commands:
+        - "eco give %player% 50"
+        - "give %player% cookie 1"
+```
 
 ---
 
@@ -164,137 +254,71 @@ players:
 |---|---|
 | `%dnc_afk%` | Текст AFK, если игрок в AFK, иначе пусто |
 | `%dnc_afk_prefix%` | То же + пробел |
+| `%dnc_afk_time%` | Сколько игрок уже в AFK (`HH:mm:ss`) |
 | `%dnc_time%` | Игровое время в формате `HH:mm` |
 | `%dnc_ticks%` | Игровое время в тиках |
+| `%dnc_sleeping%` | Сколько игроков сейчас считается спящими в мире игрока |
+| `%dnc_required%` | Сколько спящих нужно для пропуска ночи |
+| `%dnc_zone%` | `yes`, если игрок в AFK-зоне, иначе `no` |
 | `%dnc_world%` | Название мира (цветное) |
 
-**Пример использования в TAB:**
-```yaml
-scoreboards:
-  - name: "info"
-    lines:
-      - "&7Время: &f%dnc_time%"
-      - "&7Мир: &f%dnc_world%"
-      - "&7AFK: &f%dnc_afk_prefix%%player%"
-```
-
----
-
-## 🔗 Интеграция с внешними AFK-плагинами
-
-Если на сервере уже работает EssentialsX, CMI или другой AFK-плагин, можно использовать **его** статус вместо встроенной системы. Это делается через PlaceholderAPI — без жёсткой зависимости от конкретного плагина.
-
-В `config.yml`:
-
-```yaml
-afk:
-  external:
-    enabled: true
-    placeholder: "%essentials_afk%"
-```
-
-Плагин будет считать игрока AFK, если указанный плейсхолдер вернёт `true`, `yes` или `1`. Подходят, например:
-
-| Плагин AFK | Плейсхолдер |
-|---|---|
-| EssentialsX | `%essentials_afk%` |
-| CMI | `%cmi_user_afk%` |
-| лёгкие AFK-плагины | `%afk%` |
-
-**Требования:** установленный PlaceholderAPI и соответствующий плагин-поставщик плейсхолдера.
-
-Если `external.enabled: false` (по умолчанию) — используется встроенная AFK-система.
+Время и статистика сна берутся из потокобезопасных снимков, поэтому плейсхолдеры безопасно запрашивать из асинхронных плагинов (TAB, scoreboard) и на Folia.
 
 ---
 
 ## 🌐 Языки
 
-Плагин поддерживает локализацию. Файлы лежат в `plugins/DayNightCycle/lang/` в формате **YAML**:
+Файлы лежат в `plugins/DayNightCycle/lang/`: `ru_ru.yml`, `en_us.yml`, `es_es.yml`, `zh_cn.yml`.
 
-- `ru_ru.yml` — русский
-- `en_us.yml` — английский
-- `de_de.yml` — немецкий
-- `zh_cn.yml` — упрощённый китайский
+- Тексты оформлены в [MiniMessage](https://docs.advntr.dev/minimessage/format).
+- Плейсхолдеры пишутся в угловых скобках: `<day>`, `<time>`, `<name>`, `<world>`, `<error>` и т.д.
+- Значения плейсхолдеров экранируются — подставить разметку через них нельзя.
+- Тег `<prefix>` подставляет строку `prefix` из файла; `<state>` — готовый цветной компонент.
 
-**Добавить новый язык:**
+Личный язык игрока: `/dnc lang en_us` (сохраняется в `players.yml`), `/dnc lang reset` — вернуться к локали клиента.
 
-1. Скопируй `plugins/DayNightCycle/lang/en_us.yml` → `fr_fr.yml`.
-2. Переведи значения (все строки — в кавычках).
-3. Выполни `/dnc reload` (или перезапусти сервер).
+Свой язык: скопируй `en_us.yml` → `fr_fr.yml`, переведи, выполни `/dnc reload`. Недостающие ключи подтягиваются из `ru_ru`.
 
-Плагин автоматически подхватит язык игрока через `player.locale()`. Если языка нет — fallback на `ru_ru`.
+---
 
-**Особенности загрузки:**
+## 🧩 API для разработчиков
 
-- Имя файла нормализуется: `fr.yml`, `fr-FR.yml`, `FR_fr.yml` → `fr_fr`.
-- Если файл неполный — отсутствующие ключи подтягиваются из `ru_ru`, в логе будет предупреждение с числом недостающих ключей.
-- Если файл битый (невалидный YAML) — в логе будет `Invalid YAML in fr_fr.yml (...)`, остальные языки загрузятся.
-- Если файл пустой — он будет пропущен с предупреждением.
+```java
+DayNightCyclePlugin plugin = (DayNightCyclePlugin) Bukkit.getPluginManager().getPlugin("DayNightCycle");
+DncApi api = plugin.getApi();
+
+api.isAfk(player);
+api.setAfk(player, true);          // с событием DncAfkToggleEvent
+api.afkMillis(player);
+api.isInAfkZone(player);
+api.isTimeFrozen();
+api.setTimeFrozen(true);
+api.managesWorld(world);
+api.dayMinutes(world);
+api.currentTime(world);
+api.sleeping(world);               // sleeping / required
+api.reload();
+```
+
+События (обычные Bukkit-события, можно подписаться через `@EventHandler`):
+
+| Событие | Отменяемое | Когда |
+|---|---|---|
+| `DncNightSkipEvent` | да | перед пропуском ночи |
+| `DncAfkToggleEvent` | да | смена AFK-статуса (авто или `/afk`) |
+| `DncAfkZoneTeleportEvent` | да | перед телепортом в AFK-зону (можно изменить точку) |
+| `DncAfkRewardEvent` | да | перед выдачей награды (можно изменить команды) |
+| `DncCycleChangeEvent` | нет | после `/dnc set day|night` |
 
 ---
 
 ## ❓ FAQ
 
-### 🔹 AFK-статус не снимается при движении
+### AFK снимается при движении?
 
-**Причина:** включён `smart-movement: true`, который игнорирует микро-сдвиги.
+При `smartMovement: true` игнорируются микро-сдвиги. Нужно, чтобы снимался любой сдвиг — `smartMovement: false`.
 
-**Решение:**
-- Если хочешь, чтобы **любое** движение снимало AFK — поставь `smart-movement: false`.
-- Если оставляешь `true` — игрок должен сдвинуться на блок по X/Z или на 0.5 по Y.
-
----
-
-### 🔹 Игрок в AFK не считается спящим
-
-**Причина:** в `config.yml` отключено `afk-counts-as-sleeping`.
-
-**Решение:**
-```yaml
-sleep:
-  afk-counts-as-sleeping: true
-```
-
----
-
-### 🔹 Ночь не пропускается, хотя все спят
-
-**Причина:** не хватает `percent` от онлайн-игроков.
-
-**Решение:**
-- Проверь `/dnc status` — сколько AFK и сколько требуется.
-- Уменьши `sleep.percent` в `config.yml` (например, `0.3` = 30%).
-- Добавь игроков в `sleeplist.yml`, если они должны считаться спящими всегда.
-
----
-
-### 🔹 Как добавить свой язык?
-
-1. Скопируй `plugins/DayNightCycle/lang/en_us.yml` → `fr_fr.yml`.
-2. Переведи значения. **Все строки должны быть в кавычках**, если содержат `<`, `%`, `:` и т.п.
-3. Выполни `/dnc reload` (или перезапусти сервер).
-
-**Важно:** в YAML не должно быть дубликатов ключей — последнее объявление побеждает.
-
----
-
-### 🔹 Как изменить длительность дня и ночи?
-
-**Через команду:**
-```
-/dnc set day 30
-/dnc set night 15
-```
-
-**Через конфиг:** отредактируй `plugins/DayNightCycle/config.yml` и выполни `/dnc reload`.
-
-**Единицы:** минуты. `day-minutes: 20` = день длится 20 реальных минут.
-
----
-
-### 🔹 У меня стоит EssentialsX/CMI с их AFK. Можно использовать?
-
-Да. Включи в `config.yml`:
+### Как использовать AFK из EssentialsX/CMI?
 
 ```yaml
 afk:
@@ -303,45 +327,40 @@ afk:
     placeholder: "%essentials_afk%"   # или "%cmi_user_afk%"
 ```
 
-Требуется PlaceholderAPI и соответствующий плагин-поставщик плейсхолдера.
+При включённом внешнем режиме встроенный таймаут отключается, `/afk` отвечает, что статусом управляет внешний плагин, а зона/сон/плейсхолдеры используют внешний статус.
 
----
+### Ночь не пропускается, хотя все спят?
 
-### 🔹 Работает ли плагин на Spigot / Bukkit?
+- Проверь `sleep.enabled`, `sleep.percent`, `sleep.minPlayers`.
+- Учитываются только игроки в том же мире без `dnc.bypass`.
+- Нужен хотя бы один реально спящий (в кровати).
+- Игрок с `dnc.sleep.veto`, который не спит, блокирует пропуск.
+- `sleep.blockedWorlds` и `sleep.skipCooldownSeconds` тоже могут мешать.
 
-**Нет.** Плагин использует Paper API (Adventure, CommandAPI, GameRules). На чистом Spigot не запустится.
+### Как изменить длительность дня/ночи?
 
-**Минимум:** Paper 26.1. Работает на форках: Purpur, Pufferfish, Leaf.
-
----
-
-### 🔹 Как интегрировать с TAB?
-
-Используй плейсхолдеры в конфиге TAB:
-
-```yaml
-scoreboards:
-  - name: "info"
-    lines:
-      - "&7Время: &f%dnc_time%"
-      - "&7AFK: &f%dnc_afk_prefix%%player%"
 ```
+/dnc set day 30
+/dnc set night 15
+```
+или `config.yml` (+ `cycle.perWorld` для отдельного мира) и `/dnc reload`.
 
----
+### Работает ли на Spigot / Bukkit?
 
-### 🔹 Куда сообщать о багах?
+Нет. Нужен Paper API (Adventure, Brigadier, GameRules, региональные планировщики).
+
+### Работает ли на Folia?
+
+Да: `folia-supported: true`, все задачи — через `GlobalRegionScheduler`/`EntityScheduler`, телепорты — `teleportAsync`, состояние игроков читается в их регионах.
+
+### Куда сообщать о багах?
 
 - [GitHub Issues](https://github.com/luci4ka/DayNightCycle/issues)
-
-Приложи:
-1. Версию плагина (`/version DayNightCycle`).
-2. Версию Paper (`/version`).
-3. Лог с ошибкой (`logs/latest.log`).
-4. Шаги для воспроизведения.
+- Для диагностики приложи вывод `/dnc debug`.
 
 ---
 
-## 🔧 Сборка из исходников
+## 🔧 Сборка и тесты
 
 ### Требования
 
@@ -353,21 +372,31 @@ scoreboards:
 ```bash
 git clone https://github.com/luci4ka/DayNightCycle.git
 cd DayNightCycle
-./gradlew clean shadowJar
+gradle clean test shadowJar
 ```
 
-Готовый jar: `build/libs/DayNightCycle-1.0.jar`
+Готовый jar: `build/libs/DayNightCycle-1.2.0.jar`
+
+### Тесты
+
+`gradle test` запускает 12 юнит-тестов (без сервера):
+
+- `TimeUtilTest` — конвертация тиков в `HH:mm` и формат `HH:mm:ss`;
+- `SleepMathTest` — расчёт требуемого числа спящих (включая погрешность `double`);
+- `ConfigMigratorTest` — миграция версий конфига;
+- `LangFilesTest` — совпадение ключей во всех 4 языках с `MessageKey` и корректный разбор каждой строки в MiniMessage.
 
 ---
 
 ## 🛠️ Технологии
 
-- **Paper API 26.1**
-- **CommandAPI 12.1.0** — регистрация команд
-- **ConfigLib 4.8.1** — YAML-конфиги с автогенерацией
-- **Adventure / MiniMessage** — форматирование текста
-- **bStats 3.2.1** — метрики
-- **mc-plugin-update-notifier** — проверка обновлений
+- **Paper API 26.2** (`paper-api:26.2.build.135-stable`)
+- **Brigadier** — команды через `LifecycleEvents.COMMANDS`
+- **Adventure / MiniMessage** — тексты, плейсхолдеры, клики, title, звуки
+- **ConfigLib 4.8.1** — YAML-конфиги с комментариями и миграцией
+- **bStats 3.2.1**, **mc-plugin-update-notifier**
+- **Java 25** — records, pattern matching, switch-выражения, text blocks
+- **JUnit 5** — юнит-тесты
 
 ---
 
@@ -376,36 +405,23 @@ cd DayNightCycle
 ```
 DayNightCycle/
 ├── src/main/java/ru/terracraft/daynightcycle/
-│   ├── DayNightCyclePlugin.java     # главный класс
-│   ├── afk/                         # AFK-система (+ внешняя через PAPI)
-│   ├── command/                     # команды
-│   ├── config/                      # конфиги
-│   ├── cycle/                       # управление временем
-│   ├── lang/                        # i18n (YAML)
+│   ├── DayNightCyclePlugin.java     # главный класс: lifecycle, миры, права, метрики
+│   ├── afk/                         # AFK-менеджер, AFK-зона и награды, слушатель активности
+│   ├── api/                         # DncApi и события (DncNightSkipEvent, DncAfkToggleEvent, ...)
+│   ├── command/                     # Brigadier-команды (/dnc, /dtime, /afk)
+│   ├── config/                      # ConfigLib-конфиги, миграция, state.yml
+│   ├── cycle/                       # время: per-world цикл, заморозка, события, утилиты
+│   ├── lang/                        # i18n: YAML + MiniMessage + личный язык
 │   ├── listener/                    # WorldListener
+│   ├── platform/                    # Tasks (Folia/Paper планировщики), Permissions
 │   ├── placeholder/                 # PlaceholderAPI
-│   ├── sleep/                       # пропуск сна
+│   ├── sleep/                       # пропуск сна, анимация, математика сна
 │   └── update/                      # проверка обновлений
 ├── src/main/resources/
 │   ├── paper-plugin.yml
-│   └── lang/
-│       ├── ru_ru.yml
-│       ├── en_us.yml
-│       ├── zh_cn.yml
-│       ├── es_es.yml
+│   └── lang/ (ru_ru, en_us, es_es, zh_cn)
+├── src/test/java/                   # JUnit 5 тесты
 ├── build.gradle
 ├── LICENSE
 └── README.md
 ```
-
----
-
-## 📄 Лицензия
-
-Этот проект распространяется под лицензией **MIT**. См. [LICENSE](LICENSE).
-
----
-
-## 🐛 Баги и предложения
-
-Если нашёл баг или есть идея — создай issue в [GitHub Issues](https://github.com/luci4ka/DayNightCycle/issues).

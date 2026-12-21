@@ -9,8 +9,15 @@ import org.bukkit.event.player.PlayerBedLeaveEvent;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import ru.terracraft.daynightcycle.DayNightCyclePlugin;
+import ru.terracraft.daynightcycle.platform.Tasks;
 
-public class SleepListener implements Listener {
+/**
+ * Реакция на события сна: поход в кровать, выход из неё, выход игрока, смена мира.
+ */
+public final class SleepListener implements Listener {
+
+    /** Задержка перед проверкой: инвентарь/состояние сна обновляются после события. */
+    private static final long CHECK_DELAY_TICKS = 1L;
 
     private final DayNightCyclePlugin plugin;
 
@@ -20,35 +27,34 @@ public class SleepListener implements Listener {
 
     @EventHandler
     public void onBedEnter(PlayerBedEnterEvent event) {
-        if (event.getBedEnterResult() != PlayerBedEnterEvent.BedEnterResult.OK) return;
-        plugin.getServer().getScheduler().runTaskLater(plugin,
-                () -> plugin.getSleepManager().checkSleep(event.getPlayer().getWorld()), 1L);
+        if (event.isCancelled() || !event.enterAction().canSleep().success()) {
+            return;
+        }
+        scheduleCheck(event.getPlayer().getWorld());
     }
 
     @EventHandler
     public void onBedLeave(PlayerBedLeaveEvent event) {
-        plugin.getServer().getScheduler().runTaskLater(plugin,
-                () -> plugin.getSleepManager().checkSleep(event.getPlayer().getWorld()), 1L);
+        scheduleCheck(event.getPlayer().getWorld());
     }
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
-        Player p = event.getPlayer();
-        World world = p.getWorld();
-        plugin.getAfkManager().onQuit(p);
-        plugin.getLanguageManager().invalidateLocale(p);
-        plugin.getServer().getScheduler().runTaskLater(plugin,
-                () -> plugin.getSleepManager().checkSleep(world), 1L);
-    }
+        Player player = event.getPlayer();
+        World world = player.getWorld();
 
+        plugin.getAfkManager().onQuit(player);
+        plugin.getLanguageManager().invalidateLocale(player);
+        scheduleCheck(world);
+    }
 
     @EventHandler
     public void onWorldChange(PlayerChangedWorldEvent event) {
-        World from = event.getFrom();
-        World to = event.getPlayer().getWorld();
-        plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
-            plugin.getSleepManager().checkSleep(from);
-            plugin.getSleepManager().checkSleep(to);
-        }, 1L);
+        scheduleCheck(event.getFrom());
+        scheduleCheck(event.getPlayer().getWorld());
+    }
+
+    private void scheduleCheck(World world) {
+        Tasks.globalLater(plugin, CHECK_DELAY_TICKS, () -> plugin.getSleepManager().checkSleep(world));
     }
 }

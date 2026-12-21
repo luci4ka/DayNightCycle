@@ -1,184 +1,334 @@
 package ru.terracraft.daynightcycle.sleep;
 
+import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
-import org.bukkit.scheduler.BukkitTask;
+import org.jspecify.annotations.Nullable;
 import ru.terracraft.daynightcycle.DayNightCyclePlugin;
+import ru.terracraft.daynightcycle.api.event.DncNightSkipEvent;
+import ru.terracraft.daynightcycle.config.MainConfig;
+import ru.terracraft.daynightcycle.cycle.TimeUtil;
 import ru.terracraft.daynightcycle.lang.MessageKey;
+import ru.terracraft.daynightcycle.platform.Permissions;
+import ru.terracraft.daynightcycle.platform.Tasks;
 
 import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 
-public class SleepManager {
+/**
+ * Логика пропуска ночи: подсчёт спящих, анимация рассвета, очистка погоды.
+ * <p>
+ * Все методы, меняющие состояние мира, вызываются в глобальном регионе.
+ * Состояние игроков (спит / AFK / игровой режим) читается в регионе самого игрока,
+ * поэтому менеджер корректно работает и на Folia.
+ */
+public final class SleepManager {
+
+    /** С какого тика игроки могут спать. */
+    private static final long SLEEP_FROM_TICKS = 12_500L;
+    /** До какого тика (включительно) действует окно сна. */
+    private static final long SLEEP_TO_TICKS = 23_500L;
+
+    /** Последний подсчёт спящих в мире — для плейсхолдеров. */
+    public record SleepSnapshot(int sleeping, int required) {
+    }
 
     private final DayNightCyclePlugin plugin;
-    private final Map<UUID, BukkitTask> animationTasks = new ConcurrentHashMap<>();
-    private final Map<UUID, Boolean> skipping = new ConcurrentHashMap<>();
+    /** Миры, в которых сейчас идёт пропуск ночи (или анимация рассвета). */
+    private final Set<UUID> skipping = ConcurrentHashMap.newKeySet();
+    /** Миры, для которых уже идёт асинхронный подсчёт спящих. */
+    private final Set<UUID> checking = ConcurrentHashMap.newKeySet();
+    private final Map<UUID, ScheduledTask> animations = new ConcurrentHashMap<>();
+    private final Map<UUID, Long> lastSkipAt = new ConcurrentHashMap<>();
+    private final Map<UUID, SleepSnapshot> snapshots = new ConcurrentHashMap<>();
 
     public SleepManager(DayNightCyclePlugin plugin) {
         this.plugin = plugin;
     }
 
     public void reload() {
-        animationTasks.values().forEach(BukkitTask::cancel);
-        animationTasks.clear();
-        skipping.clear();
+        shutdown();
     }
 
     public void shutdown() {
-        reload();
+        animations.values().forEach(ScheduledTask::cancel);
+        animations.clear();
+        skipping.clear();
+        checking.clear();
+        lastSkipAt.clear();
+        snapshots.clear();
     }
 
     public boolean isSkipping(World world) {
-        return Boolean.TRUE.equals(skipping.get(world.getUID()));
+        return skipping.contains(world.getUID());
     }
 
+    /** Последний известный подсчёт спящих в мире (для плейсхолдеров). */
+    public @Nullable SleepSnapshot snapshot(World world) {
+        return snapshots.get(world.getUID());
+    }
+
+    /** Сбрасывает состояние выгруженного мира. */
+    public void forgetWorld(World world) {
+        UUID worldId = world.getUID();
+        cancelAnimation(worldId);
+        skipping.remove(worldId);
+        checking.remove(worldId);
+        lastSkipAt.remove(worldId);
+        snapshots.remove(worldId);
+    }
+
+    // ═══════════════ ПРОВЕРКА СНА ═══════════════
+
+    /**
+     * Проверяет, достаточно ли спящих, и при необходимости пропускает ночь.
+     * Вызывать из глобального региона (главный поток).
+     */
     public void checkSleep(World world) {
-        if (isSkipping(world)) return;
-        if (!plugin.getMainConfig().sleep.enabled) return;
-        if (world.getEnvironment() != World.Environment.NORMAL) return;
+        MainConfig.SleepSection settings = plugin.getMainConfig().sleep;
+        if (!settings.enabled || world.getEnvironment() != World.Environment.NORMAL) {
+            return;
+        }
+        if (settings.blockedWorlds.contains(world.getName())) {
+            return;
+        }
+
+        UUID worldId = world.getUID();
+        if (skipping.contains(worldId) || onCooldown(worldId)) {
+            return;
+        }
 
         long time = world.getTime();
-        if (time < 12500 || time > 23500) return;
+        if (time < SLEEP_FROM_TICKS || time > SLEEP_TO_TICKS) {
+            return;
+        }
 
-        int required = getRequiredSleepers(world);
-        int sleeping = countSleeping(world);
-        int realSleepers = countRealSleepers(world);
+        if (!checking.add(worldId)) {
+            return;
+        }
 
-        if (realSleepers < 1) return; // хотя бы один реально спящий
-        if (sleeping >= required && required > 0) {
-            skipNight(world, sleeping, required);
+        List<Player> players = List.copyOf(world.getPlayers());
+        if (players.isEmpty()) {
+            checking.remove(worldId);
+            return;
+        }
+
+        Tally tally = new Tally(world, players.size(), forcedSleepers());
+        for (Player player : players) {
+            player.getScheduler().execute(plugin, () -> tally.sample(player), tally::retire, 0L);
         }
     }
 
-    private int countRealSleepers(World world) {
-        int count = 0;
-        for (Player p : world.getPlayers()) {
-            if (p.hasPermission("dnc.bypass")) continue;
-            if (p.isSleepingIgnored()) continue;
-            if (p.isSleeping()) count++;
+    private boolean onCooldown(UUID worldId) {
+        int cooldownSeconds = plugin.getMainConfig().sleep.skipCooldownSeconds;
+        if (cooldownSeconds <= 0) {
+            return false;
         }
-        return count;
+        Long last = lastSkipAt.get(worldId);
+        return last != null && System.currentTimeMillis() - last < cooldownSeconds * 1000L;
     }
 
-    private int getRequiredSleepers(World world) {
-        int online = 0;
-        for (Player p : world.getPlayers()) {
-            if (p.hasPermission("dnc.bypass")) continue;
-            if (p.isSleepingIgnored()) continue;
-            online++;
-        }
-        double percent = plugin.getMainConfig().sleep.percent;
-        return Math.max(1, (int) Math.ceil(online * percent - 1e-9));
-    }
-
-    private int countSleeping(World world) {
-        Set<UUID> counted = new HashSet<>();
-        int count = 0;
-
-        for (Player p : world.getPlayers()) {
-            if (p.hasPermission("dnc.bypass")) continue;
-            if (p.isSleepingIgnored()) continue;
-
-            if (p.isSleeping()) { counted.add(p.getUniqueId()); count++; continue; }
-            if (plugin.getMainConfig().sleep.afkCountsAsSleeping
-                    && plugin.getAfkManager().isAfk(p)) {
-                counted.add(p.getUniqueId());
-                count++;
-            }
-        }
-
+    private Set<String> forcedSleepers() {
+        Set<String> forced = new HashSet<>();
         for (String name : plugin.getSleepList().players) {
-            Player p = plugin.getServer().getPlayerExact(name);
-            if (p == null) continue;
-            if (!p.getWorld().equals(world)) continue;
-            if (p.hasPermission("dnc.bypass")) continue;
-            if (p.isSleepingIgnored()) continue;
-            if (counted.contains(p.getUniqueId())) continue;
-            counted.add(p.getUniqueId());
-            count++;
-        }
-        return count;
-    }
-
-    private void skipNight(World world, int sleeping, int required) {
-        skipping.put(world.getUID(), true);
-        try {
-            if (plugin.getMainConfig().sleep.animation.enabled) {
-                animateNight(world, sleeping, required);
-            } else {
-                finishSkip(world, sleeping, required);
+            if (name != null && !name.isBlank()) {
+                forced.add(name.toLowerCase(Locale.ROOT));
             }
-        } catch (Exception e) {
-            plugin.getLogger().warning("Sleep skip failed: " + e.getMessage());
-            skipping.remove(world.getUID());
+        }
+        return forced;
+    }
+
+    /**
+     * Подсчёт спящих. Каждый игрок опрашивается в своём регионе (Folia),
+     * когда все ответы получены — решение принимается в глобальном регионе.
+     */
+    private final class Tally {
+
+        private final World world;
+        private final UUID worldId;
+        private final Set<String> forcedSleepers;
+        private final AtomicInteger pending;
+        private final AtomicInteger eligible = new AtomicInteger();
+        private final AtomicInteger sleeping = new AtomicInteger();
+        private final AtomicInteger inBed = new AtomicInteger();
+        private final AtomicInteger veto = new AtomicInteger();
+
+        private Tally(World world, int playerCount, Set<String> forcedSleepers) {
+            this.world = world;
+            this.worldId = world.getUID();
+            this.forcedSleepers = forcedSleepers;
+            this.pending = new AtomicInteger(playerCount);
+        }
+
+        /** Вызывается в регионе игрока. */
+        private void sample(Player player) {
+            try {
+                if (player.hasPermission(Permissions.BYPASS) || player.isSleepingIgnored()) {
+                    return;
+                }
+                eligible.incrementAndGet();
+
+                boolean actuallySleeping = player.isSleeping();
+                if (actuallySleeping) {
+                    inBed.incrementAndGet();
+                }
+                boolean countedSleeping = actuallySleeping || countsAsSleeping(player);
+                if (countedSleeping) {
+                    sleeping.incrementAndGet();
+                }
+                if (!countedSleeping && player.hasPermission(Permissions.SLEEP_VETO)) {
+                    veto.incrementAndGet();
+                }
+            } finally {
+                complete();
+            }
+        }
+
+        /** Игрок выгрузился до опроса — просто уменьшаем счётчик. */
+        private void retire() {
+            complete();
+        }
+
+        private boolean countsAsSleeping(Player player) {
+            if (forcedSleepers.contains(player.getName().toLowerCase(Locale.ROOT))) {
+                return true;
+            }
+            return plugin.getMainConfig().sleep.afkCountsAsSleeping && plugin.getAfkManager().isAfk(player);
+        }
+
+        private void complete() {
+            if (pending.decrementAndGet() == 0) {
+                Tasks.global(plugin, this::decide);
+            }
+        }
+
+        /** Вызывается в глобальном регионе. */
+        private void decide() {
+            checking.remove(worldId);
+            World current = plugin.getServer().getWorld(worldId);
+            if (current == null) {
+                return;
+            }
+
+            MainConfig.SleepSection settings = plugin.getMainConfig().sleep;
+            int eligibleCount = eligible.get();
+            int sleepingCount = sleeping.get();
+            int required = SleepMath.requiredSleepers(eligibleCount, settings.percent);
+            snapshots.put(worldId, new SleepSnapshot(sleepingCount, required));
+
+            if (eligibleCount < settings.minPlayers) {
+                return;
+            }
+            if (eligibleCount <= 0 || inBed.get() <= 0) {
+                return;
+            }
+            if (veto.get() > 0) {
+                return;
+            }
+            if (sleepingCount < required) {
+                return;
+            }
+            skipNight(current, sleepingCount, required);
         }
     }
 
-    private void animateNight(World world, int sleeping, int required) {
-        int durationTicks = plugin.getMainConfig().sleep.animation.durationSeconds * 20;
-        long startTime = world.getTime();
-        long targetTime = 0L;
-        long delta = targetTime - startTime;
-        if (delta < 0) delta += 24000L;
+    // ═══════════════ ПРОПУСК НОЧИ ═══════════════
 
-        final long totalDelta = delta;
-        final int totalTicks = durationTicks;
-        final long start = startTime;
-
-        BukkitTask old = animationTasks.remove(world.getUID());
-        if (old != null) old.cancel();
-
-        for (Player p : world.getPlayers()) {
-            plugin.getLanguageManager().sendActionBar(p, MessageKey.SLEEP_ANIMATION_START);
+    private void skipNight(World world, int sleepingCount, int required) {
+        UUID worldId = world.getUID();
+        if (skipping.contains(worldId)) {
+            return;
         }
 
-        BukkitTask task = plugin.getServer().getScheduler().runTaskTimer(plugin, new Runnable() {
-            int elapsed = 0;
+        DncNightSkipEvent event = new DncNightSkipEvent(world, sleepingCount, required);
+        Bukkit.getPluginManager().callEvent(event);
+        if (event.isCancelled()) {
+            return;
+        }
+        if (!skipping.add(worldId)) {
+            return;
+        }
+        lastSkipAt.put(worldId, System.currentTimeMillis());
+
+        MainConfig.SleepSection.AnimationSection animation = plugin.getMainConfig().sleep.animation;
+        int animationTicks = animation.enabled ? animation.durationSeconds * 20 : 0;
+        if (animationTicks <= 0) {
+            finishSkip(world, sleepingCount, required);
+        } else {
+            animateDawn(world, sleepingCount, required, animationTicks);
+        }
+    }
+
+    private void animateDawn(World world, int sleepingCount, int required, int totalTicks) {
+        UUID worldId = world.getUID();
+        cancelAnimation(worldId);
+
+        long startTime = world.getTime();
+        long deltaToDawn = Math.floorMod(-startTime, TimeUtil.FULL_DAY_TICKS);
+
+        broadcast(world, MessageKey.SLEEP_ANIMATION_START);
+
+        ScheduledTask task = Tasks.globalTimer(plugin, 1L, 1L, new Runnable() {
+            private int elapsed;
 
             @Override
             public void run() {
-                try {
-                    if (elapsed >= totalTicks) {
-                        finishSkip(world, sleeping, required);
-                        BukkitTask t = animationTasks.remove(world.getUID());
-                        if (t != null) t.cancel();
-                        return;
-                    }
-                    long progress = (long) ((double) elapsed / totalTicks * totalDelta);
-                    world.setTime((start + progress) % 24000L);
-                    elapsed++;
-                } catch (Exception e) {
-                    plugin.getLogger().warning("Sleep animation failed: " + e.getMessage());
-                    BukkitTask t = animationTasks.remove(world.getUID());
-                    if (t != null) t.cancel();
-                    skipping.remove(world.getUID());
+                World current = plugin.getServer().getWorld(worldId);
+                if (current == null || !skipping.contains(worldId)) {
+                    cancelAnimation(worldId);
+                    skipping.remove(worldId);
+                    return;
                 }
-            }
-        }, 0L, 1L);
 
-        animationTasks.put(world.getUID(), task);
+                elapsed++;
+                if (elapsed >= totalTicks) {
+                    finishSkip(current, sleepingCount, required);
+                    return;
+                }
+
+                long progress = Math.round((double) elapsed / totalTicks * deltaToDawn);
+                current.setTime((startTime + progress) % TimeUtil.FULL_DAY_TICKS);
+            }
+        });
+        animations.put(worldId, task);
     }
 
-    private void finishSkip(World world, int sleeping, int required) {
-        world.setTime(0);
-        if (plugin.getMainConfig().sleep.clearWeather) {
+    private void finishSkip(World world, int sleepingCount, int required) {
+        UUID worldId = world.getUID();
+        cancelAnimation(worldId);
+
+        world.setTime(0L);
+        MainConfig.SleepSection settings = plugin.getMainConfig().sleep;
+        if (settings.clearWeather) {
             world.setStorm(false);
             world.setThundering(false);
         }
 
-        if (plugin.getMainConfig().sleep.broadcastSkip) {
-            for (Player p : world.getPlayers()) {
-                String msg = plugin.getLanguageManager().getMessage(p, MessageKey.SLEEP_SKIP)
-                        .replace("%sleeping%", String.valueOf(sleeping))
-                        .replace("%required%", String.valueOf(required));
-                p.sendMessage(plugin.getLanguageManager().render(msg, p));
-            }
+        if (settings.broadcastSkip) {
+            broadcast(world, MessageKey.SLEEP_SKIP,
+                    Placeholder.unparsed("sleeping", Integer.toString(sleepingCount)),
+                    Placeholder.unparsed("required", Integer.toString(required)));
         }
 
-        skipping.remove(world.getUID());
+        skipping.remove(worldId);
+    }
+
+    private void broadcast(World world, MessageKey key, TagResolver... placeholders) {
+        for (Player player : List.copyOf(world.getPlayers())) {
+            Tasks.entity(plugin, player, () -> plugin.getLanguageManager().send(player, key, placeholders));
+        }
+    }
+
+    private void cancelAnimation(UUID worldId) {
+        Tasks.cancel(animations.remove(worldId));
     }
 }

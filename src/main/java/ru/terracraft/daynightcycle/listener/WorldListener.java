@@ -6,7 +6,10 @@ import org.bukkit.event.world.WorldLoadEvent;
 import org.bukkit.event.world.WorldUnloadEvent;
 import ru.terracraft.daynightcycle.DayNightCyclePlugin;
 
-public class WorldListener implements Listener {
+/**
+ * Синхронизирует gamerules при загрузке миров и убирает состояние выгруженных.
+ */
+public final class WorldListener implements Listener {
 
     private final DayNightCyclePlugin plugin;
 

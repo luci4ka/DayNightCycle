@@ -5,7 +5,10 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerLocaleChangeEvent;
 import ru.terracraft.daynightcycle.DayNightCyclePlugin;
 
-public class LocaleListener implements Listener {
+/**
+ * Сбрасывает кэш языка игрока при смене локали клиента.
+ */
+public final class LocaleListener implements Listener {
 
     private final DayNightCyclePlugin plugin;
 

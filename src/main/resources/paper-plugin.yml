@@ -1,7 +1,8 @@
 name: DayNightCycle
 version: '${version}'
 main: ru.terracraft.daynightcycle.DayNightCyclePlugin
-api-version: '26.1'
+api-version: '26.2'
+folia-supported: true
 authors: [ luci ]
 description: Flexible day/night cycle + AFK + sleep skip
 website: terra-craft.ru
@@ -11,7 +12,3 @@ dependencies:
     PlaceholderAPI:
       load: BEFORE
       required: false
-    CommandAPI:
-      load: BEFORE
-      required: true
-      join-classpath: true
